@@ -545,7 +545,7 @@ C.fishView.dia = (el, sp) => {
   const label = isToday ? 'Hoje' : fmt.dayLong(sel);
   el.innerHTML = `<div class="hscroll fstrip">${strip.map((d, i) => `<button data-fday="${d.t}" class="${Env.dayStart(new Date(d.t)) === Env.dayStart(sel) ? 'on' : ''}"><span>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : esc(fmt.day(new Date(d.t)).split(',')[0])}</span><b class="num" style="background:${C.actColor(d.v)}">${d.v}</b><em class="num">${fmt.dm(new Date(d.t))}</em></button>`).join('')}</div>
   <section class="sec" style="margin-top:14px"><header><h2>${esc(label)}</h2>${C.src('b')}</header>${C.actBars(da.hours, isToday ? C.nowHour() : -1, da.best)}
-  <p class="pad sm" style="margin:10px 0 0">Melhor janela: <b class="num">${hh(da.best.from)}–${hh(da.best.to)}</b> · média <b class="num">${da.best.avg}</b> (${esc(C.SCALE.find(([m]) => da.best.avg >= m)[2])}).</p>
+  <p class="pad sm" style="margin:10px 0 0">Melhor janela: <b class="num">${hh(da.best.from)}–${hh(da.best.to)}</b> · nota do dia <b class="num">${da.best.avg}</b> (${esc(C.SCALE.find(([m]) => da.best.avg >= m)[2])}).</p>
   ${C.fishFar(selT) ? '<p class="pad xs muted" style="margin:6px 0 0">Dia além da previsão do tempo: a estimativa usa só lua, sol e maré.</p>' : ''}</section>
   <section class="sec"><header><h2>Por espécie</h2><span class="xs muted">melhor janela do dia</span></header>
   <div class="list">${ranked.map(({ k, v }) => `<button data-setsp="${esc(k)}">${ic('fish')}<span class="grow"><b>${esc(k)}</b><span class="meter" style="display:block;margin-top:6px"><i style="width:${v}%"></i></span></span><b class="num">${v}</b></button>`).join('')}</div></section>

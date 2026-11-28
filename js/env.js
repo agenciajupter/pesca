@@ -182,20 +182,34 @@
     parts.fase = syz * 0.22;
     // tempo (SIMULADO enquanto a API não está ligada)
     const w = weather(spot, date);
-    // além do horizonte da previsão (7 dias) o tempo não entra: só lua, sol e maré
-    const farW = t > dayStart(new Date()) + 8 * D;
-    parts.tempo = farW ? 0 : (w.pTrend < -0.3 && w.pTrend > -2 ? 0.15 : w.pTrend <= -2 ? -0.1 : 0) - Math.max(0, (w.wind - 22) / 40);
+    // o tempo só entra quando é previsão real (Open-Meteo); sem ela, só lua, sol e maré
+    parts.tempo = w.origin !== 'a' ? 0 : (w.pTrend < -0.3 && w.pTrend > -2 ? 0.15 : w.pTrend <= -2 ? -0.1 : 0) - Math.max(0, (w.wind - 22) / 40);
     const raw = 0.08 + parts.solunar * 0.26 + parts.luz * 0.24 + parts.noite + parts.mare * 0.3 + parts.fase * 0.6 + parts.tempo;
     return { score: Math.round(Math.max(3, Math.min(100, raw * 100))), parts, tide: tideS, w };
+  }
+  // Calibração: o modelo bruto concentra as horas numa faixa estreita (≈20–73).
+  // Esticamos para as quatro cores serem usadas de verdade (medido em 3 pontos do Rio, 1 ano):
+  // ~30% das horas "Fraca", ~30% "Regular", ~25% "Boa", ~15% "Muito boa". A ordem das horas e dos dias não muda.
+  const CAL = [[0, 3], [20, 18], [29, 35], [42, 55], [55, 75], [64, 86], [73, 94], [85, 99]];
+  function calib(v) {
+    for (let i = 1; i < CAL.length; i++) if (v <= CAL[i][0]) { const [x0, y0] = CAL[i - 1], [x1, y1] = CAL[i]; return Math.round(y0 + (v - x0) / (x1 - x0) * (y1 - y0)); }
+    return 99;
+  }
+  // A nota do DIA compara os dias entre si (a melhor janela de quase todo dia é boa):
+  // ~15% dos dias "Fraca", ~35% "Regular", ~35% "Boa", ~15% "Muito boa".
+  const CAL_D = [[0, 3], [58, 12], [63, 22], [67, 35], [74, 55], [85, 76], [87, 88], [91, 97]];
+  function calibDay(v) {
+    for (let i = 1; i < CAL_D.length; i++) if (v <= CAL_D[i][0]) { const [x0, y0] = CAL_D[i - 1], [x1, y1] = CAL_D[i]; return Math.round(y0 + (v - x0) / (x1 - x0) * (y1 - y0)); }
+    return 98;
   }
   function dayActivity(spot, date, speciesName) {
     const ctx = dayContext(spot, date);
     const hours = [];
-    for (let h = 0; h < 24; h++) hours.push(activity(spot, new Date(ctx.ds + (h + .5) * H), ctx, speciesName).score);
+    for (let h = 0; h < 24; h++) hours.push(calib(activity(spot, new Date(ctx.ds + (h + .5) * H), ctx, speciesName).score));
     // melhor janela contínua de 3h
     let best = 0, bi = 0;
     for (let i = 0; i <= 21; i++) { const s = hours[i] + hours[i + 1] + hours[i + 2]; if (s > best) { best = s; bi = i; } }
-    return { ctx, hours, best: { from: bi, to: bi + 3, avg: Math.round(best / 3) } };
+    return { ctx, hours, best: { from: bi, to: bi + 3, avg: calibDay(best / 3), win: Math.round(best / 3) } };
   }
   // Índice de pesca 0–100: 75% atividade média da melhor janela de 3h + 25% conforto/segurança
   function fishingIndex(spot, date, speciesName) {
