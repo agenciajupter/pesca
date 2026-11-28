@@ -145,7 +145,7 @@
       for (const b of [...opts.images].slice(0, 4)) imgs.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: await toB64(b) } });
       last.content = [...imgs, { type: 'text', text: last.content }];
     }
-    const body = { model: MODELS[opts.modelTier] || MODELS.default, max_tokens: 2000, messages: msgs };
+    const body = { model: MODELS[opts.modelTier] || MODELS.default, max_tokens: opts.maxTokens || 2000, messages: msgs };
     if (wantJson) body.system = 'Responda somente com JSON válido, sem texto antes ou depois.';
     if (opts.continuation) body.continuation = true;
     let r;

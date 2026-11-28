@@ -279,8 +279,9 @@ C.heroScene = (sp, now) => {
 // escala padrão de semáforo: vermelho fraca → amarelo regular → verde-claro boa → verde muito boa
 C.SCALE = [[75, 'var(--q4)', 'Muito boa'], [55, 'var(--q3)', 'Boa'], [35, 'var(--q2)', 'Regular'], [0, 'var(--q1)', 'Fraca']];
 C.actColor = (v) => C.SCALE.find(([min]) => v >= min)[1];
-C.actBars = (hours, nowH) => `<div class="act" role="img" aria-label="Atividade estimada por hora">${hours.map((v, h) => `<i class="${h === nowH ? 'now' : ''}" style="height:${Math.max(5, v)}%;background:${C.actColor(v)};animation-delay:${h * 18}ms" title="${String(h).padStart(2, '0')}h · ${v}"></i>`).join('')}</div><div class="acth"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>23h</span></div>
-<div class="legend">${C.SCALE.map(([, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`;
+// horas que já passaram ficam escurecidas; a hora atual ganha um anel
+C.actBars = (hours, nowH) => `<div class="act" role="img" aria-label="Atividade estimada por hora${nowH >= 0 ? `; horas até ${String(nowH).padStart(2, '0')}h já passaram` : ''}">${hours.map((v, h) => `<i class="${h === nowH ? 'now' : nowH >= 0 && h < nowH ? 'past' : ''}" style="height:${Math.max(5, v)}%;background:${C.actColor(v)};animation-delay:${h * 18}ms" title="${String(h).padStart(2, '0')}h · ${v}${nowH >= 0 && h < nowH ? ' · já passou' : ''}"></i>`).join('')}</div><div class="acth"><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>23h</span></div>
+<div class="legend">${C.SCALE.map(([, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}${nowH > 0 ? '<span><i class="pastkey"></i>Já passou</span>' : ''}</div>`;
 
 C.nowHour = () => +new Intl.DateTimeFormat('pt-BR', { timeZone: Env.TZ, hour: 'numeric', hour12: false }).format(new Date()) % 24;
 const hh = (h) => String(h % 24).padStart(2, '0') + 'h';
@@ -570,7 +571,7 @@ C.fishView.semana = (el, sp) => {
   el.innerHTML = `<section class="sec" style="margin-top:14px"><header><h2>Próximos 7 dias</h2>${C.src('b')}</header>
   <div class="note" style="margin-bottom:12px">Melhor dia da semana: <b>${esc(fmt.dayLong(new Date(best.t)))}</b>, entre <b class="num">${hh(best.da.best.from)}–${hh(best.da.best.to)}</b>.</div>
   <div class="week">${days.map((d, i) => `<button data-fday="${d.t}"><div class="wd"><b>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : esc(fmt.day(new Date(d.t)).split(',')[0])}</b><span class="xs muted num">${fmt.dm(new Date(d.t))}</span></div>
-    <div class="heat" aria-hidden="true">${d.da.hours.map((v) => `<i style="background:${C.actColor(v)}"></i>`).join('')}</div>
+    <div class="heat" aria-hidden="true">${d.da.hours.map((v, h) => `<i class="${i === 0 && h < C.nowHour() ? 'past' : ''}" style="background:${C.actColor(v)}"></i>`).join('')}</div>
     <div class="ws"><b class="num" style="background:${C.actColor(d.v)}">${d.v}</b><span class="xs muted num">${hh(d.da.best.from)}–${hh(d.da.best.to)}</span></div></button>`).join('')}
     <div class="heatax"><span></span><div><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>24h</span></div><span></span></div></div>
   <div class="legend">${C.SCALE.map(([, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>

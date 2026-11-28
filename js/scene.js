@@ -123,7 +123,7 @@
       g.beginPath(); g.arc(bx, by, 13, 0, TAU); g.fill();
     } else if (body.alt > -3 && root.MoonRender) {
       const key = Math.round(d.moonEl);
-      if (this.moonKey !== key) { this.moonKey = key; MoonRender.draw(this.moonCv, { elongation: d.moonEl, phaseAngle: d.moonPhaseAngle, south: d.south }); }
+      if (this.moonKey !== key) { if (!MoonRender.isReady || MoonRender.isReady()) this.moonKey = key; MoonRender.draw(this.moonCv, { elongation: d.moonEl, phaseAngle: d.moonPhaseAngle, south: d.south }); }
       const glow = g.createRadialGradient(bx, by, 0, bx, by, 70);
       glow.addColorStop(0, `rgba(220,230,255,${0.22 * d.moonFrac + 0.04})`); glow.addColorStop(1, 'rgba(220,230,255,0)');
       g.fillStyle = glow; g.fillRect(0, 0, W, hz);

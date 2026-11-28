@@ -536,3 +536,8 @@ h2{font-weight:700;letter-spacing:-.015em}
 .hero .note2{margin-top:auto}
 /* ícones em vigias redondas, como no casco */
 .tile,.readings .grid span .tile,.readings .big .tile{border-radius:50%}
+
+/* horas que já passaram: escurecidas */
+.act i.past,.heat i.past{filter:brightness(.5) saturate(.55)}
+[data-scheme=dark] .act i.past,[data-scheme=dark] .heat i.past{filter:brightness(.42) saturate(.5)}
+.legend .pastkey{background:linear-gradient(135deg,#7a7a7a,#4d4d4d)}

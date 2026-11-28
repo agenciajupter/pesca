@@ -304,12 +304,19 @@ ${C.wxReal(fi.now.w) ? '[CLIMA E MAR — previsão de modelo Open-Meteo, real]' 
 [COMUNIDADE — relatos de usuários, não oficiais] ${reg.length} capturas registradas neste ponto no total; últimos 30 dias por espécie: ${sp7.map(([k, n]) => k + ' ' + n).join(', ') || 'nenhuma'}. Relatos recentes: ${rel.join(' | ') || 'nenhum'}.
 Pescadores ativos agora no ponto: ${sp.id ? C.activeAt(sp.id).length : 0}.`;
 };
-const RULES = `Você é o Assistente de Pesca do app Cardume. Responda em português do Brasil, de forma prática e curta (até ~150 palavras, use listas curtas quando ajudar).
-Regras: baseie-se SOMENTE no contexto abaixo e em conhecimento geral consolidado de pesca. Diga de onde vem cada dado importante (astronômico, modelo, simulado, comunidade). Os dados de clima/mar estão SIMULADOS: avise se a resposta depender deles. Nunca invente capturas, números ou regras. Estimativas não são garantia de captura. Para tamanhos mínimos e defeso, oriente a conferir as normas vigentes do IBAMA/MPA e órgãos estaduais. Não incentive pesca predatória ou ilegal. Se faltar dado, diga que falta.`;
+const RULES = `Você é o Assistente de Pesca do app Cardume. Fale como um pescador experiente conversando com um amigo: português do Brasil simples, sem termos técnicos.
+FORMATO OBRIGATÓRIO (siga sempre):
+1) Primeira linha: a resposta direta em UMA frase curta. Ex.: "Sim, vale a pena: o melhor horário é das 5h às 8h."
+2) Depois, no máximo 3 dicas curtas, uma por linha, cada uma começando com "• ".
+3) No máximo 60 palavras no total. Sem títulos, sem negrito, sem asteriscos, sem tabelas, sem introdução e sem despedida.
+4) Só mencione de onde vem um dado quando isso mudar a decisão (ex.: "é uma estimativa", "a previsão do tempo indica").
+Regras: use só o contexto abaixo e conhecimento geral de pesca. Não invente números, capturas ou regras. Estimativa não é garantia de peixe. Para tamanho mínimo e defeso, diga para conferir as regras do IBAMA ou do órgão estadual. Não incentive pesca ilegal. Se faltar algum dado, diga isso em poucas palavras.`;
+// limpa a resposta: tira marcações e deixa as dicas em linhas com "•"
+C.tidyAI = (t) => String(t || '').replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/^\s*[-*]\s+/gm, '• ').replace(/^\s*\d+[.)]\s+/gm, '• ').replace(/\n{3,}/g, '\n\n').trim();
 C.assistant = () => {
   const turns = S.aiTurns || (S.aiTurns = []);
   const sugg = ['Qual o melhor horário para pescar hoje?', 'Vale a pena pescar amanhã?', 'Quais espécies posso encontrar aqui?', 'Qual isca devo usar?', 'Como está a maré?', 'Quais condições são melhores para robalo?'];
-  const draw = () => { const box = $('#chatBox'); if (!box) return; box.innerHTML = (turns.length ? '' : `<div class="msg a">Olá! Sei a lua e o sol exatos, a maré estimada e o que a comunidade registrou em <b>${esc((S.openSpot ? (C.spot(S.openSpot) || S.virtualSpot || C.cur()) : C.cur()).name)}</b>. O clima ainda está simulado — eu aviso quando isso pesar. Pergunte!</div>`) + turns.map((t) => `<div class="msg ${t.role === 'user' ? 'u' : 'a'}">${esc(t.content)}</div>`).join(''); box.parentElement.scrollTop = 1e9; };
+  const draw = () => { const box = $('#chatBox'); if (!box) return; box.innerHTML = (turns.length ? '' : `<div class="msg a">Olá! Sei a lua e o sol exatos, a maré estimada e o que a comunidade registrou em <b>${esc((S.openSpot ? (C.spot(S.openSpot) || S.virtualSpot || C.cur()) : C.cur()).name)}</b>. ${C.wxReal(Env.weather(C.cur(), new Date())) ? 'Também vejo a previsão do tempo e do mar.' : 'O tempo ainda está simulado aqui; eu aviso quando isso pesar.'} Respondo curto e direto. Pergunte!</div>`) + turns.map((t) => `<div class="msg ${t.role === 'user' ? 'u' : 'a'}">${esc(t.content)}</div>`).join(''); box.parentElement.scrollTop = 1e9; };
   C.sheet('Assistente de pesca', `<div class="chat" id="chatBox"></div><div class="sugg" id="sugg">${sugg.map((s) => `<button>${esc(s)}</button>`).join('')}</div>
    <form class="chatin" id="aiForm" style="position:sticky;bottom:0"><input class="input" name="q" placeholder="Pergunte sobre o ponto, maré, isca…" autocomplete="off" aria-label="Pergunta"><button class="btn" type="submit" aria-label="Enviar">${ic('send')}</button></form>`, (b) => {
     draw();
@@ -320,8 +327,8 @@ C.assistant = () => {
       const box = $('#chatBox', b); const bubble = document.createElement('div'); bubble.className = 'msg a'; bubble.textContent = 'Pensando…'; box.appendChild(bubble); box.parentElement.scrollTop = 1e9;
       const ctl = new AbortController(); C.onSheetClose = () => ctl.abort();
       try {
-        const { text } = await C.cap.sample([{ role: 'user', content: RULES + '\n\n' + C.aiContext() }, ...turns.slice(-8)], { cache: false, modelTier: 'default', signal: ctl.signal, onText: ({ text }) => { bubble.textContent = text; box.parentElement.scrollTop = 1e9; } });
-        turns.push({ role: 'assistant', content: text });
+        const { text } = await C.cap.sample([{ role: 'user', content: RULES + '\n\n' + C.aiContext() }, ...turns.slice(-8)], { cache: false, modelTier: 'default', maxTokens: 400, signal: ctl.signal, onText: ({ text }) => { bubble.textContent = C.tidyAI(text); box.parentElement.scrollTop = 1e9; } });
+        const clean = C.tidyAI(text); bubble.textContent = clean; turns.push({ role: 'assistant', content: clean });
       } catch (e) {
         turns.pop();
         bubble.textContent = e.text || ({ not_granted: window.CARDUME_HOSTED ? (window.CARDUME_AI_PROXY ? 'Entre com sua conta Google para usar a IA.' : 'A IA ainda não foi ativada neste app.') : 'Você não autorizou o uso da IA nesta página.', rate_limited: 'Muitas perguntas seguidas. Tente em instantes.', cancelled: '' }[e.code] ?? 'Não consegui responder agora. Tente de novo.');
