@@ -9,5 +9,5 @@ window.CARDUME_CONFIG = {
   },
     aiProxy: "https://cardume-ia.agenciajupter.workers.dev",
   mapboxToken: "pk.eyJ1IjoiYWdlbmNpYWp1cHRlciIsImEiOiJjbXd2ZHhxNGMwOGVqMnpvbzhxOGc5bHRuIn0.jIa5HqMYnrFApg-qNnHpCg",
-  ownerUid: ""
+  ownerUid: "ZQT8EmrMSYN4akZ2AgLP76zLsAF2"
 };
