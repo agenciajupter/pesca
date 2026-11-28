@@ -220,7 +220,7 @@
     const idx = Math.round(Math.max(0, Math.min(100, da.best.avg * 0.75 + comfort * 25)));
     return { idx, da, now, comfort };
   }
-  function verdict(v) { return v >= 80 ? 'Excelente' : v >= 65 ? 'Boa' : v >= 45 ? 'Regular' : v >= 25 ? 'Fraca' : 'Desfavorável'; }
+  function verdict(v) { return v >= 75 ? 'Excelente' : v >= 55 ? 'Boa' : v >= 35 ? 'Regular' : v >= 20 ? 'Fraca' : 'Desfavorável'; } // mesmas faixas das cores
 
   const fmt = {
     time: (d) => d ? new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(d) : '—',

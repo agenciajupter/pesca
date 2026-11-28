@@ -1,48 +1,58 @@
-/* VOICE: lazer, sol e mar — alegre sem ser infantil; leitura fácil na beira da água.
-   IDEA: um dia de praia no Rio: o topo do app é o próprio céu da hora (alvorada, sol, pôr do sol, noite) sobre o mar.
-   PICTURE: cena ilustrada do dia na Início, Lua renderizada, carta costeira colorida.
-   COLOUR and TYPE: areia clara + turquesa do mar + amarelo-sol + coral; cada tipo de dado tem a sua cor (vento=céu, maré=mar, sol=amarelo, peixes=coral). Rubik, números tabulares.
-   LAYOUT: coluna de app, 5 abas, botão redondo de registro no canto, Ajustes no topo de cada aba. */
+/* VOICE: lazer de pescador — alegre, direto, de quem conhece o mar; leitura fácil na beira da água.
+   IDEA: o app é um barco de pescador pintado à mão ancorado num mar de verdade.
+   PICTURE: cena do mar ao vivo (céu, sol/lua, ondas, barco pintado e régua de maré) na Início; Lua renderizada; carta costeira.
+   COLOUR and TYPE: cores de casco — azul-cobalto, vermelho-zarcão, amarelo-girassol, verde-mar e branco — sobre um chão caiado com toque de mar.
+     Títulos e números em Bricolage Grotesque (letreiro pintado); texto em Rubik. Escala de qualidade fixa: vermelho, amarelo, verde-claro, verde.
+   LAYOUT: coluna de app, 5 abas numa borda de barco azul com faixas pintadas, botão de registro vermelho-zarcão. */
 
-/* ---------- tokens: tema claro (padrão) ---------- */
+@font-face{font-family:"Bricolage Grotesque Variable";font-style:normal;font-display:swap;font-weight:200 800;src:url(../fonts/bricolage-grotesque-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bricolage Grotesque Variable";font-style:normal;font-display:swap;font-weight:200 800;src:url(../fonts/bricolage-grotesque-latin-ext-wght-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Rubik Variable";font-style:normal;font-display:swap;font-weight:300 900;src:url(../fonts/rubik-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Rubik Variable";font-style:normal;font-display:swap;font-weight:300 900;src:url(../fonts/rubik-latin-ext-wght-normal.woff2) format("woff2-variations");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+/* ---------- tokens: tema claro (dia no cais) ---------- */
 :root{color-scheme:light;
-  --bg:#F2F9FA;--bg2:#E3F2F5;--s1:#FFFFFF;--s2:#E9F4F6;--s3:#D9EAEE;
-  --line:rgba(18,50,74,.09);--line2:rgba(18,50,74,.16);
-  --ink:#12324A;--ink2:#465E72;--ink3:#5C7184;
-  --acc:#087F82;--accInk:#FFFFFF;--accSoft:#D5F3F1;
-  --sea:#19BDB8;--seaSoft:#DDF6F4;--seaInk:#06605F;
-  --sky:#2F8FDA;--skySoft:#E1F0FC;--skyInk:#175C93;
-  --sun:#FFC23D;--sunSoft:#FFF1CC;--sunInk:#7A5200;
-  --coral:#FF6A5C;--coralSoft:#FFE4E0;--coralInk:#9E2A1F;
-  --moon:#5D77A6;--moonSoft:#E6ECF7;
-  --good:#228A50;--goodSoft:#DDF3E6;--warn:#C75F0E;--warnSoft:#FDEBDB;--bad:#C93333;--badSoft:#FBE2E2;--sim:#7C8B98;
-  --ocean:#BFE6F2;--land:#FFF4E2;--coast:#E2B979;
+  --display:"Bricolage Grotesque Variable","Rubik Variable",system-ui,sans-serif;
+  --cobalt:#1E47A8;--zarcao:#D63A2F;--girassol:#F6B91A;--verdemar:#138A7A;--casco:#FBFAF6;
+  --bg:#EDF3F1;--bg2:#E0EAE7;--s1:#FFFFFF;--s2:#E6EEEB;--s3:#D5E1DD;
+  --line:rgba(16,35,58,.09);--line2:rgba(16,35,58,.17);
+  --ink:#10233A;--ink2:#41556A;--ink3:#566A7D;
+  --acc:#1E47A8;--accInk:#FFFFFF;--accSoft:#DCE5F8;
+  --sea:#138A7A;--seaSoft:#D4EFEA;--seaInk:#0A5A50;
+  --sky:#2C7BCF;--skySoft:#DDEBFA;--skyInk:#174F8F;
+  --sun:#F6B91A;--sunSoft:#FCEDC2;--sunInk:#6B4700;
+  --coral:#D63A2F;--coralSoft:#F8DDD9;--coralInk:#962118;
+  --moon:#4F67A0;--moonSoft:#E3E9F6;
+  --good:#1E8A4F;--goodSoft:#DAF1E3;--warn:#B85A0C;--warnSoft:#FBE9D8;--bad:#C2322B;--badSoft:#F9E0DE;--sim:#738395;
+  --ocean:#BCE2EE;--land:#F4EFE3;--coast:#C9A86A;
   --q1:#E5484D;--q2:#F5B700;--q3:#8BCB4A;--q4:#1E9E5A;
-  --sh:0 1px 2px rgba(18,50,74,.06),0 4px 14px -6px rgba(18,50,74,.12);
-  --sh2:0 14px 34px -14px rgba(18,50,74,.32);
-  --r1:12px;--r2:20px;--r3:28px;--nav:72px;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--fs:1}
-/* ---------- tema escuro: noite de praia ---------- */
+  --navBg:#1E47A8;--navInk:rgba(255,255,255,.72);
+  --sh:0 1px 2px rgba(16,35,58,.07),0 6px 16px -8px rgba(16,35,58,.16);
+  --sh2:0 16px 36px -16px rgba(16,35,58,.38);
+  --r1:12px;--r2:18px;--r3:26px;--nav:74px;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px);--fs:1}
+/* ---------- tema escuro: mar à noite ---------- */
 :root[data-scheme=dark]{color-scheme:dark;
-  --bg:#0A1C2B;--bg2:#0E2537;--s1:#11283B;--s2:#163247;--s3:#1F3E56;
-  --line:rgba(170,210,235,.10);--line2:rgba(170,210,235,.19);
-  --ink:#F1F7FA;--ink2:#B3C6D5;--ink3:#93A9BB;
-  --acc:#3DD6CE;--accInk:#032A29;--accSoft:#123E44;
-  --sea:#34D1CA;--seaSoft:#123B42;--seaInk:#8BEAE4;
-  --sky:#62B6F5;--skySoft:#15344F;--skyInk:#A9D6FA;
-  --sun:#FFD15C;--sunSoft:#3A3420;--sunInk:#FFE29A;
-  --coral:#FF8576;--coralSoft:#43282A;--coralInk:#FFB4AA;
-  --moon:#AFC0E3;--moonSoft:#1D3047;
+  --bg:#07172A;--bg2:#0B1F35;--s1:#0F253C;--s2:#14304C;--s3:#1C3B5B;
+  --line:rgba(170,205,235,.10);--line2:rgba(170,205,235,.19);
+  --ink:#EEF4F8;--ink2:#B1C3D3;--ink3:#90A5B9;
+  --acc:#8FAEFF;--accInk:#0A1A44;--accSoft:#1A2D5E;
+  --sea:#33C6B1;--seaSoft:#0F3B3B;--seaInk:#92E8DB;
+  --sky:#66AEF2;--skySoft:#15334F;--skyInk:#A9D3FA;
+  --sun:#FFC93A;--sunSoft:#3A3117;--sunInk:#FFE08A;
+  --coral:#FF6E62;--coralSoft:#45211F;--coralInk:#FFB2AA;
+  --moon:#AFC0E3;--moonSoft:#1C2F49;
   --good:#5ED596;--goodSoft:#173B2E;--warn:#FFA45C;--warnSoft:#3E2C1E;--bad:#FF7A7A;--badSoft:#422326;--sim:#8C9DAD;
-  --ocean:#0C2A40;--land:#1B3348;--coast:#3E6587;
+  --ocean:#0B2A40;--land:#1A3248;--coast:#3E6587;
   --q1:#F26468;--q2:#FFC93C;--q3:#9BD45A;--q4:#3CC27A;
-  --sh:0 1px 0 rgba(255,255,255,.03) inset,0 6px 18px -10px rgba(0,0,0,.6);
-  --sh2:0 18px 40px -18px rgba(0,0,0,.75)}
+  --navBg:#0E2552;--navInk:rgba(255,255,255,.66);
+  --sh:0 1px 0 rgba(255,255,255,.03) inset,0 8px 20px -10px rgba(0,0,0,.65);
+  --sh2:0 18px 40px -18px rgba(0,0,0,.8)}
 :root[data-text=lg]{--fs:1.12}
 
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:calc(15px*var(--fs))/1.5 Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(15px*var(--fs))/1.5 "Rubik Variable",Rubik,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 ::selection{background:var(--sun);color:#12324A}
@@ -446,3 +456,83 @@ textarea.input{min-height:90px;resize:vertical}
 .unlock.out{transition:opacity .4s,transform .4s;opacity:0;transform:translate(-50%,-12px)}
 @keyframes unl{from{opacity:0;transform:translate(-50%,-16px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
 [data-motion=off] .unlock{animation:none}
+
+/* =========================================================
+   BARCO PINTADO — camada de componentes do novo visual
+   ========================================================= */
+::selection{background:var(--girassol);color:#10233A}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3,.hero .verdict,.seal b,.statgrid b,.readings .big .t,.spotcard .band b,.post .catch .sp,.post .catch .w b,.moonhero .ph,.avhero b{font-family:var(--display);font-optical-sizing:auto}
+h1{font-weight:700;letter-spacing:-.025em}
+h2{font-weight:700;letter-spacing:-.015em}
+.top .hello{font-weight:500}
+
+/* faixas pintadas de casco (assinatura) */
+.hullband{height:9px;background:linear-gradient(var(--cobalt) 0 4px,var(--zarcao) 4px 7px,var(--girassol) 7px 9px)}
+
+/* HERO: o mar agora, de ponta a ponta */
+.hero{margin:12px 0 0;border-radius:0;box-shadow:none;color:#fff;min-height:384px;background:#0B4F78}
+.hero .scene{display:block}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(var(--cobalt) 0 4px,var(--zarcao) 4px 7px,var(--girassol) 7px 9px);z-index:2}
+.hero .in{min-height:384px;padding:20px 18px 24px;pointer-events:none}
+.hero .in>*{pointer-events:auto}
+.hero .verdict{font-size:calc(34px*var(--fs));font-weight:800;letter-spacing:-.03em;line-height:1;text-shadow:0 2px 14px rgba(3,18,34,.45)}
+.hero .when{text-shadow:0 1px 8px rgba(3,18,34,.5)}
+.seal{width:82px;height:82px;box-shadow:0 0 0 4px rgba(255,255,255,.92),0 10px 24px -8px rgba(3,18,34,.55)}
+.seal b{font-size:32px;font-weight:800}
+.hchip{background:rgba(251,250,246,.95);color:#10233A;box-shadow:0 4px 12px -6px rgba(3,18,34,.5)}
+.hero .note2{color:rgba(255,255,255,.92);text-shadow:0 1px 6px rgba(3,18,34,.6)}
+.hero .note2 .link{color:#fff!important}
+
+/* topo e local */
+.loc{background:transparent;box-shadow:none;padding:4px 0;margin:2px 18px 0}
+.loc .tile{background:var(--cobalt);color:#fff;border-radius:50%}
+[data-scheme=dark] .loc .tile{background:var(--acc);color:var(--accInk)}
+.iconbtn{border-radius:50%;background:var(--s1)}
+
+/* seções */
+.sec>header h2 .tile{border-radius:50%}
+.sec>header a,.link{font-weight:600}
+.readings,.card,.list,.timeline,.week,.cal,.post,.spotcard,.sky,.note{border-radius:var(--r2)}
+.readings .big .t{font-weight:600;letter-spacing:-.04em}
+.readings .big .tile{border-radius:50%}
+.readings .foot{background:var(--s2)}
+.statgrid b{font-weight:800}
+.chips button.on{background:var(--acc);color:var(--accInk)}
+.chipbtn.on{background:var(--acc);color:var(--accInk)}
+.btn{box-shadow:0 8px 18px -10px color-mix(in srgb,var(--acc) 75%,transparent),inset 0 -3px 0 rgba(0,0,0,.14)}
+.btn.sun{background:var(--girassol);color:#3B2800}
+.post .catch .sp{font-weight:700}
+.post .catch .w b{font-weight:800;color:var(--zarcao)}
+[data-scheme=dark] .post .catch .w b{color:var(--coral)}
+.spotcard .band b{font-weight:800}
+
+/* navegação: a borda azul do barco com as faixas pintadas */
+.nav{background:var(--navBg);box-shadow:0 -10px 30px -18px rgba(3,18,34,.55)}
+.nav::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:linear-gradient(var(--zarcao) 0 3.5px,var(--girassol) 3.5px 6px)}
+.nav a{color:var(--navInk);font-weight:500;padding-top:6px}
+.nav a.on{color:#fff}
+.nav a.on .pill{background:var(--girassol);color:#10233A}
+.nav a:focus-visible{outline-color:var(--girassol)}
+
+/* botão de registro: boia vermelha */
+.fab{border-radius:50%;background:var(--zarcao);color:#fff;box-shadow:0 0 0 4px var(--casco),0 14px 26px -10px rgba(150,33,24,.65)}
+[data-scheme=dark] .fab{box-shadow:0 0 0 4px #0F253C,0 14px 26px -10px rgba(0,0,0,.7)}
+
+/* abas segmentadas: a ativa vira placa pintada */
+.seg button.on{background:var(--acc);color:var(--accInk);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.subseg button.on{background:var(--girassol);color:#10233A}
+
+/* folhas (sheets) */
+.sheet{background:var(--bg)}
+.sheet .grab{background:var(--line2)}
+
+/* leituras rápidas logo abaixo do mar */
+.glance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 18px 0}
+.glance>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 10px 11px;border-radius:16px;background:var(--s1);box-shadow:var(--sh)}
+.glance .tile{width:28px;height:28px;border-radius:50%}.glance .tile svg{width:16px;height:16px}
+.glance b{font-family:var(--display);font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.glance span:last-child{font-size:11.5px;color:var(--ink2);line-height:1.25}
+.hero .note2{margin-top:auto}
+/* ícones em vigias redondas, como no casco */
+.tile,.readings .grid span .tile,.readings .big .tile{border-radius:50%}

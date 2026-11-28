@@ -237,7 +237,7 @@ C.applyTheme = () => {
   const r = document.documentElement, m = C.cfg.theme, viewer = r.getAttribute('data-theme');
   const dark = m === 'dark' || (m === 'auto' && (viewer ? viewer === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches));
   r.dataset.scheme = dark ? 'dark' : 'light'; r.dataset.text = C.cfg.text; r.dataset.motion = C.cfg.motion;
-  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#0A1C2B' : '#F2F9FA';
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = dark ? '#07172A' : '#EDF3F1';
 };
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (C.cfg.theme === 'auto') { C.applyTheme(); C.render(true); } });
 new MutationObserver(() => { if (C.cfg.theme === 'auto') { const before = C.scheme(); C.applyTheme(); if (C.scheme() !== before) C.render(true); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -311,17 +311,18 @@ C.views.inicio = () => {
     <button class="iconbtn" data-act="ai" aria-label="Assistente de pesca">${ic('spark')}</button>${C.gear()}</div>
   <button class="loc" data-act="pickspot"><span class="tile t-sea">${ic('pin')}</span><span class="grow"><b>${esc(sp.name)}</b><br><span class="xs muted num">${sp.lat.toFixed(4)}, ${sp.lon.toFixed(4)} · ${esc(sp.region || '')}</span></span>${ic('next')}</button>
   ${C.dataBanner()}
-  <section class="hero" style="--heroInk:${scene.c.ink};--sealBg:${sealCol[0]};--sealInk:${sealCol[1]}">${scene.svg}${scene.moonPos ? `<canvas id="heroMoon" style="position:absolute;left:${scene.moonPos.x}%;top:${scene.moonPos.y}%;width:34px;height:34px;transform:translate(-50%,-50%)" aria-hidden="true"></canvas>` : ''}<div class="in">
+  <section class="hero" style="--sealBg:${sealCol[0]};--sealInk:${sealCol[1]}"><canvas class="scene" id="seaCv" role="img" aria-label="Cena do mar agora em ${esc(sp.name)}${tide ? `: maré ${fmt.n(tide.h, 2)} m, ${esc(tide.state)}` : ''}"></canvas><div class="in">
     <div class="head"><div class="grow"><div class="verdict">${esc(VERDICT[vd])}${S.species ? `<br><span style="font-size:17px;font-weight:500">para ${esc(S.species)}</span>` : ''}</div>
       <div class="when">Melhor horário <b class="num">${hh(fi.da.best.from)} às ${hh(fi.da.best.to)}</b></div></div>
       <div class="seal" role="img" aria-label="Índice de pesca ${fi.idx} de 100"><b class="num">${fi.idx}</b><span>de 100</span></div></div>
-    <div class="chips">
-      ${tide ? `<span class="hchip"><span class="dot t-sea">${ic('tide')}</span>Maré ${esc(tide.state)}</span>` : ''}
-      <span class="hchip"><span class="dot t-moon">${ic('moon')}</span>${esc(curMi.name)}</span>
-      <span class="hchip"><span class="dot t-sky">${ic('wind')}</span>Vento ${w.wind <= 15 ? 'fraco' : w.wind <= 25 ? 'moderado' : 'forte'}</span>
-    </div>
-    <div class="note2"><span>Estimativa do modelo · clima ${C.wxReal(w) ? 'real (Open-Meteo)' : 'simulado'}</span><button class="link" style="color:#fff;font-size:12px;text-decoration:underline" data-act="method">Como calculamos</button></div>
+    <div class="note2"><span>Estimativa do modelo · clima ${C.wxReal(w) ? 'real (Open-Meteo)' : 'simulado'}</span><button class="link" style="font-size:12px;text-decoration:underline" data-act="method">Como calculamos</button></div>
   </div></section>
+  <div class="glance" role="list">
+    ${tide ? `<div role="listitem"><span class="tile t-sea">${ic('tide')}</span><b class="num">${fmt.n(tide.h, 2)} m</b><span>Maré ${esc(tide.state)}</span></div>` : `<div role="listitem"><span class="tile t-sea">${ic('drop')}</span><b class="num">${C.T(w.waterT, 0)}</b><span>Água</span></div>`}
+    <div role="listitem"><span class="tile t-sky">${ic('wind')}</span><b class="num">${C.W(w.wind)}</b><span>Vento ${fmt.dir(w.windDir)}</span></div>
+    <div role="listitem"><span class="tile t-coral">${ic('therm')}</span><b class="num">${C.T(w.temp)}</b><span>Ar agora</span></div>
+    <div role="listitem"><span class="tile t-moon">${ic('moon')}</span><b class="num">${fmt.n(curMi.fraction * 100, 0)}%</b><span>${esc(curMi.name)}</span></div>
+  </div>
   <div class="pad" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
     <button class="chipbtn" data-act="species">${ic('fish')}${esc(S.species || 'Todas as espécies')}</button>
     <button class="chipbtn ${S.mine.session ? 'on' : ''}" data-act="session">${ic(S.mine.session ? 'stop' : 'play')}${S.mine.session ? 'Encerrar pescaria' : 'Iniciar pescaria'}</button>
@@ -361,7 +362,15 @@ C.views.inicio = () => {
     ${list.length ? `<div class="hscroll">${list.map(({ s, d }) => C.spotCard(s, d)).join('')}</div>` : `<div class="empty">${ic('pin')}<b>Nenhum ponto cadastrado ainda</b>Abra o mapa e toque no local exato onde você pesca.</div>`}</section>
   <div class="spacer"></div>`;
   const cv = C.$('#homeMoon'); if (cv) MoonRender.draw(cv, { elongation: curMi.elongation, phaseAngle: curMi.phaseAngle, south: sp.lat < 0 });
-  const hm = C.$('#heroMoon'); if (hm) MoonRender.draw(hm, { elongation: curMi.elongation, phaseAngle: curMi.phaseAngle, south: sp.lat < 0, earthshine: 0 });
+  const seaCv = C.$('#seaCv');
+  if (seaCv && window.SeaScene) {
+    const sun = Astro.sunPos(now, sp.lat, sp.lon), mp = Astro.moonPos(now, sp.lat, sp.lon);
+    if (C.sea) C.sea.stop();
+    C.sea = new SeaScene(seaCv); C.sea.t0 = C.seaT0 || (C.seaT0 = performance.now());
+    if (!C.seaRs) { C.seaRs = true; addEventListener('resize', () => { if (C.sea && C.sea.cv.isConnected) { C.sea.resize(); C.sea.frame(performance.now()); } }); }
+    C.sea.set({ sunAlt: sun.alt, sunAz: sun.az, moonAlt: mp.alt, moonAz: mp.az, moonEl: curMi.elongation, moonPhaseAngle: curMi.phaseAngle, moonFrac: curMi.fraction, south: sp.lat < 0,
+      cloud: w.cloud, wind: w.wind, windDir: w.windDir, tideH: tide ? tide.h : null, tideRate: tide ? tide.rate : 0 });
+  }
 };
 
 C.spotCard = (s, d) => {
