@@ -46,6 +46,7 @@ const P = {
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M16 4.8a3 3 0 0 1 0 6.2M18 14.3c1.7.6 2.8 2.1 3 4.7"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   send: '<path d="M4 12 20 4l-5 16-3.5-6.5z"/><path d="M11.5 13.5 20 4"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -122,6 +123,8 @@ C.subscribe = () => {
     ok();
     const fresh = snap.docChanges().filter((c) => c.type === 'added' && S.booted && !snap.metadata.hasPendingWrites).map((c) => c.doc.data());
     S.posts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!snap.metadata || !snap.metadata.fromCache) S.postsLoaded = true;
+    else if (!S.postsT) S.postsT = setTimeout(() => { S.postsLoaded = true; C.checkUnlocks && C.checkUnlocks(); }, 4000);
     for (const p of fresh) if (p.uid !== S.uid) C.notifyPost(p);
     S.booted = true; C.render();
   }, fail);
@@ -210,7 +213,7 @@ let rq = 0, soft = 0;
 C.render = (force) => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { const v = C.views[S.route]; v && v(force); if (S.openSpot && C.refreshSpot) C.refreshSpot(); C.wantReal(); }); };
 // busca clima/mar reais do local em uso (fora do Claude); re-renderiza quando chegam
 C.wantReal = () => { const list = [C.cur()]; if (S.openSpot && S.openSpot !== '__virtual') list.push(C.spot(S.openSpot)); else if (S.virtualSpot && S.openSpot) list.push(S.virtualSpot); for (const s of list) s && Env.ensureReal(s).then((ch) => { if (ch) C.renderSoft(); }); };
-C.renderSoft = () => { clearTimeout(soft); soft = setTimeout(() => C.render(), 120); };
+C.renderSoft = () => { clearTimeout(soft); soft = setTimeout(() => { C.render(); C.checkUnlocks && C.checkUnlocks(); }, 120); };
 C.views = {};
 
 /* ---------------- INÍCIO ---------------- */
@@ -304,7 +307,7 @@ C.views.inicio = () => {
   const active = S.peers.length, scene = C.heroScene(sp, now), vd = Env.verdict(fi.idx);
   const sealCol = fi.idx >= 75 ? ['#1E9E5A', '#ffffff'] : fi.idx >= 55 ? ['#8BCB4A', '#16300A'] : fi.idx >= 35 ? ['#F5B700', '#3B2800'] : ['#E5484D', '#ffffff'];
   v.innerHTML = `
-  <div class="top"><button class="avatar" data-go="perfil" aria-label="Seu perfil">${esc(C.initials(C.myName()))}</button><div class="who"><div class="hello">${esc(greet())},</div><h1>${esc(C.myName().split(' ')[0])}</h1></div>
+  <div class="top"><button class="avbtn" data-go="perfil" aria-label="Seu perfil">${C.avatar(S.uid)}</button><div class="who"><div class="hello">${esc(greet())},</div><h1>${esc(C.myName().split(' ')[0])}</h1></div>
     <button class="iconbtn" data-act="ai" aria-label="Assistente de pesca">${ic('spark')}</button>${C.gear()}</div>
   <button class="loc" data-act="pickspot"><span class="tile t-sea">${ic('pin')}</span><span class="grow"><b>${esc(sp.name)}</b><br><span class="xs muted num">${sp.lat.toFixed(4)}, ${sp.lon.toFixed(4)} · ${esc(sp.region || '')}</span></span>${ic('next')}</button>
   ${C.dataBanner()}

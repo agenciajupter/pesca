@@ -70,7 +70,7 @@ C.views.perfil = () => {
   const v = $('#v-perfil'), uid = S.uid, prof = (uid && S.profiles.get(uid)) || {}, st = C.statsFor(uid);
   const mx = Math.max(1, ...st.months), mnames = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setMonth(d.getMonth() - 5 + i); return new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(d).replace('.', ''); });
   const followers = S.follows.filter((f) => f.to === uid).length, followingN = S.follows.filter((f) => f.from === uid).length;
-  v.innerHTML = `<div class="phead"><span class="avatar lg">${esc(C.initials(C.myName()))}</span><div class="grow"><h1 style="font-size:24px">${esc(C.myName())}</h1>
+  v.innerHTML = `<div class="phead"><button class="avbtn avedit" data-act="avatar" aria-label="Personalizar avatar">${C.avatar(uid, 'lg')}<span class="pen">${ic('edit')}</span></button><div class="grow"><h1 style="font-size:24px">${esc(C.myName())}</h1>
     <div class="sm muted">${esc([prof.city, prof.level].filter(Boolean).join(' · ') || 'Complete seu perfil')}</div><div class="xs muted num" style="margin-top:4px">${followers} seguidores · ${followingN} seguindo</div></div>
     <button class="iconbtn" data-act="editprofile" aria-label="Editar perfil">${ic('edit')}</button>${C.gear()}</div>
   ${prof.bio ? `<p class="pad sm" style="margin:-6px 0 0">${esc(prof.bio)}</p>` : ''}
@@ -84,13 +84,13 @@ C.views.perfil = () => {
     <div>${ic('pin')}<span class="grow">Local mais visitado</span><b>${st.spots[0] && C.spot(st.spots[0][0]) ? esc(C.spot(st.spots[0][0]).name) : '—'}</b></div>
     <div>${ic('clock')}<span class="grow">Seu melhor horário</span><b class="num">${st.mine.length >= 3 ? C.hh(st.hours.indexOf(Math.max(...st.hours))) : '—'}</b></div>
     <div>${ic('heart')}<span class="grow">Solturas</span><b class="num">${st.released}</b></div></div></section>
-  <section class="sec"><header><h2>Medalhas</h2></header><div class="medals">${C.medals(st).map(([n, on]) => `<div class="medal ${on ? 'on' : ''}">${ic('medal')}${esc(n)}</div>`).join('')}</div></section>
+  <section class="sec"><header><h2>Conquistas</h2><a data-act="avatar">Personalizar avatar</a></header>${C.achHtml()}</section>
   <section class="sec"><header><h2>Diário de pescarias</h2>${S.mine.session ? '<span class="live">Em andamento</span>' : ''}</header>
     ${S.sessions.length ? `<div class="list">${S.sessions.slice(0, 12).map((s) => `<button data-act="sessionview" data-id="${esc(s.id)}">${ic('calendar')}<span class="grow"><b>${esc(s.spotName || 'Pescaria')}</b><br><span class="xs muted num">${esc(fmt.day(new Date(s.start)))} · ${fmt.time(new Date(s.start))}–${fmt.time(new Date(s.end))} · ${s.catches || 0} capturas</span></span>${ic('next')}</button>`).join('')}</div>${S.sessions.length >= 2 ? C.sessionCompare() : ''}` : `<div class="empty">${ic('calendar')}<b>Nenhuma pescaria registrada</b>Use “Iniciar pescaria” em um ponto: ao encerrar, geramos o relatório da sessão.</div>`}</section>
   <section class="sec"><div class="list">
     <button data-act="settings">${ic('gear')}<span class="grow">Ajustes<br><span class="xs muted">Tema, unidades, região, notificações e privacidade</span></span>${ic('next')}</button>
     ${S.isOwner ? `<button data-act="moderation">${ic('flag')}<span class="grow">Moderação<br><span class="xs muted num">${S.reports.length} denúncia(s)</span></span>${ic('next')}</button>` : ''}</div></section>
-  <p class="pad xs dim" style="margin-top:14px">Conta: ${S.uid ? 'conectada via Claude' : 'não conectada'} · Banco: ${{ ok: 'online', carregando: 'conectando', lento: 'lento', erro: 'erro', off: 'indisponível' }[S.dbState]}</p>
+  <p class="pad xs dim" style="margin-top:14px">Conta: ${S.uid ? (window.CARDUME_HOSTED ? 'conectada com Google' : 'conectada via Claude') : 'não conectada'} · Banco: ${{ ok: 'online', carregando: 'conectando', lento: 'lento', erro: 'erro', off: 'indisponível' }[S.dbState]}</p>
   <div class="spacer"></div>`;
 };
 C.sessionCompare = () => {
@@ -130,6 +130,7 @@ C.actions = async (t) => {
     case 'capture': return C.captureForm(t.dataset.id);
     case 'report': return reportForm(t.dataset.id);
     case 'editprofile': return C.onboarding(true);
+    case 'avatar': return C.openAvatar();
     case 'settings': return C.openSettings();
     case 'signout': return C.cap.user && C.cap.user.signOut && C.cap.user.signOut();
     case 'privacy': return privacyPicker();
@@ -565,7 +566,7 @@ C.onboarding = (edit) => {
       e.preventDefault(); const f = new FormData(e.target);
       const pick = (k) => $$(`[data-multi=${k}] .on`, b).map((x) => x.dataset.v);
       const doc = { nick: String(f.get('nick')).trim().slice(0, 40), city: String(f.get('city') || '').trim(), modes: pick('modes'), species: pick('species'), level: ($('[data-one=level] .on', b) || {}).dataset?.v || 'Iniciante', bio: String(f.get('bio') || '').trim(), updatedAt: Date.now() };
-      try { await C.cap.db.doc('profiles/' + S.uid).set(doc); if (doc.species[0] && !S.species) S.species = null; C.closeSheet(); C.toast(edit ? 'Perfil atualizado' : 'Tudo pronto. Boa pescaria!', 'fish'); } catch (er) { C.dbError(er); }
+      try { await C.cap.db.doc('profiles/' + S.uid).set({ ...(S.profiles.get(S.uid) || {}), ...doc }); if (doc.species[0] && !S.species) S.species = null; C.closeSheet(); C.toast(edit ? 'Perfil atualizado' : 'Tudo pronto. Boa pescaria!', 'fish'); } catch (er) { C.dbError(er); }
     };
   });
 };
@@ -589,6 +590,165 @@ new MutationObserver(() => {
     p.then((u) => { if (u && /^data:image\//.test(u)) im.src = u; });
   }
 }).observe(document.body, { childList: true, subtree: true });
+
+/* ---------------- AVATARES E CONQUISTAS ---------------- */
+// Ícones desenhados para o Cardume (32×32, branco sobre a cor do avatar). Os traços usam a mesma espessura.
+const ST = 'fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+const EYE = (x, y) => `<circle cx="${x}" cy="${y}" r="1.5" fill="var(--avbg)"/>`;
+C.AV_ICONS = {
+  peixe: { n: 'Peixe', d: `<path d="M3 9.5l6.5 6.5L3 22.5z"/><path d="M9 16c2.6-5 7-8 12-8 3.6 0 6.3 2.6 8 8-1.7 5.4-4.4 8-8 8-5 0-9.4-3-12-8z"/>${EYE(23.5, 14.5)}` },
+  anzol: { n: 'Anzol', d: `<circle cx="20" cy="5.5" r="2.4" ${ST}/><path d="M20 8v11.5a6.5 6.5 0 0 1-13 0V15l3.6 3.4" ${ST}/>` },
+  onda: { n: 'Onda', d: `<path d="M3 13c3.3 0 3.3-3.4 6.5-3.4S13 13 16 13s3.3-3.4 6.5-3.4S26 13 29 13" ${ST}/><path d="M3 21c3.3 0 3.3-3.4 6.5-3.4S13 21 16 21s3.3-3.4 6.5-3.4S26 21 29 21" ${ST}/>` },
+  barco: { n: 'Barco', d: `<path d="M3.5 19.5h25l-4 6.5h-17z"/><path d="M16.5 4.5v13" ${ST}/><path d="M18.5 6l7.5 11h-7.5z"/><path d="M14.5 8.5l-6 8.5h6z"/>` },
+  ancora: { n: 'Âncora', d: `<circle cx="16" cy="6.5" r="2.6" ${ST}/><path d="M16 9v18M11 13h10M5.5 18.5a10.5 10.5 0 0 0 21 0M5.5 18.5l-1.8 2.6M26.5 18.5l1.8 2.6" ${ST}/>` },
+  vara: { n: 'Vara', d: `<path d="M5 27L26 5" ${ST}/><circle cx="10.5" cy="21.5" r="3.4"/><path d="M26 5v15.5a2.5 2.5 0 0 1-5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` },
+  isca: { n: 'Colher', d: `<circle cx="16" cy="4.5" r="2" ${ST}/><path d="M16 7.5c4.2 3.6 6.4 8.4 6.4 12.4a6.4 6.4 0 0 1-12.8 0c0-4 2.2-8.8 6.4-12.4z"/><path d="M16 26.3v3M13.5 29.5h5" ${ST}/>` },
+  caranguejo: { n: 'Caranguejo', d: `<ellipse cx="16" cy="19" rx="8" ry="5.6"/><circle cx="6.5" cy="9" r="3.2"/><circle cx="25.5" cy="9" r="3.2"/><path d="M8.5 12l3 3.5M23.5 12l-3 3.5M8 20l-5 2M8.6 23l-4.4 3.6M24 20l5 2M23.4 23l4.4 3.6" ${ST}/>${EYE(13.5, 17.5)}${EYE(18.5, 17.5)}` },
+  polvo: { n: 'Polvo', d: `<path d="M16 3.5a8.5 8.5 0 0 1 8.5 8.5v4.5h-17V12A8.5 8.5 0 0 1 16 3.5z"/><path d="M9 16.5c0 5-3.4 6.2-4.6 9.6M13 16.5c0 5.4-1 7.4-2.2 10.5M19 16.5c0 5.4 1 7.4 2.2 10.5M23 16.5c0 5 3.4 6.2 4.6 9.6" ${ST}/>${EYE(12.8, 11.5)}${EYE(19.2, 11.5)}` },
+  robalo: { n: 'Robalo', d: `<path d="M2.5 10l5.5 6-5.5 6 2-6z"/><path d="M7 16c3.2-4.6 8.5-6.8 14-6.8 3.4 0 6.4 2 8.5 6.8-2.1 4.8-5.1 6.8-8.5 6.8-5.5 0-10.8-2.2-14-6.8z"/><path d="M10 16.2h15" fill="none" stroke="var(--avbg)" stroke-width="1.4" stroke-linecap="round"/><path d="M14 9.6l3-3.6 3 3.4z"/>${EYE(25, 14.4)}` },
+  tubarao: { n: 'Tubarão', d: `<path d="M2.5 19c5-1.2 9.2-2 13.2-2.2l4.3-9.3c1.3 3 1.7 6.1 1.3 9.4 3 .5 5.6 1.6 8.2 3.2-3 1.6-6.3 2.6-9.4 2.7l1.2 4-4.3-3.8c-5.3-.2-10.3-1.6-14.5-4z"/>${EYE(25, 18.6)}` },
+  farol: { n: 'Farol', d: `<path d="M11.5 28l2.3-15h4.4l2.3 15z"/><path d="M12.6 8h6.8v3.8h-6.8z"/><path d="M11.5 8L16 4l4.5 4z"/><path d="M4 7.5l5 1.6M4 12.5l5-1.6M28 7.5l-5 1.6M28 12.5l-5-1.6" ${ST}/>` },
+  lua: { n: 'Lua', d: `<path d="M20.5 4.5a11.5 11.5 0 1 0 7 20.3A9.5 9.5 0 0 1 20.5 4.5z"/><circle cx="25" cy="8" r="1.4"/><circle cx="28" cy="13" r="1"/>` },
+  alvorada: { n: 'Alvorada', d: `<path d="M7.5 22a8.5 8.5 0 0 1 17 0z"/><path d="M3 25.5h26M16 5.5v3.5M6.5 9.5l2.5 2.5M25.5 9.5L23 12M2.5 18h3M26.5 18h3" ${ST}/>` },
+  soltura: { n: 'Soltura', d: `<g transform="rotate(38 16 12)"><path d="M6 8l4.5 4.5L6 17z"/><path d="M10 12.5c2-3.8 5.4-6 9.2-6 2.7 0 4.8 2 6 6-1.2 4-3.3 6-6 6-3.8 0-7.2-2.2-9.2-6z"/></g><path d="M3 26c3.3 0 3.3-3 6.5-3s3.2 3 6.5 3 3.3-3 6.5-3 3.2 3 6.5 3" ${ST}/>` },
+  gaivota: { n: 'Gaivota', d: `<path d="M2.5 13.5c4.5-3.4 9-3.4 13.5 2.3 4.5-5.7 9-5.7 13.5-2.3-4.4-.4-8.6 1.4-13.5 6.6-4.9-5.2-9.1-7-13.5-6.6z"/>` },
+  estrela: { n: 'Estrela-do-mar', d: `<path d="M16 3.5c1.2 0 2 4.6 3.2 7.3 2.8.4 9 1 9.4 2.3.4 1.2-4.6 4-6.6 6 .6 2.8 2.2 8.3 1.2 9-1 .8-5.4-2.6-7.2-3.6-1.8 1-6.2 4.4-7.2 3.6-1-.7.6-6.2 1.2-9-2-2-7-4.8-6.6-6 .4-1.3 6.6-1.9 9.4-2.3C14 8.1 14.8 3.5 16 3.5z"/>` },
+  coroa: { n: 'Coroa', d: `<path d="M5 22L3.6 9.5l7.2 5.5L16 6l5.2 9 7.2-5.5L27 22z"/><path d="M5.5 25h21" ${ST}/>` },
+};
+C.AV_COLORS = {
+  mar: { n: 'Mar', bg: '#0E7C86', fg: '#FFFFFF' }, ceu: { n: 'Céu', bg: '#2F80D0', fg: '#FFFFFF' }, coral: { n: 'Coral', bg: '#F25C4E', fg: '#FFFFFF' },
+  sol: { n: 'Sol', bg: '#FFC23D', fg: '#3A2600' }, noite: { n: 'Noite', bg: '#17324F', fg: '#FFFFFF' }, alga: { n: 'Alga', bg: '#25915A', fg: '#FFFFFF' },
+  areia: { n: 'Areia', bg: '#E8C994', fg: '#4A3410' }, roxo: { n: 'Água-viva', bg: '#7656D0', fg: '#FFFFFF' },
+  ouro: { n: 'Ouro', bg: 'linear-gradient(140deg,#F6D365,#C98A16)', fg: '#3A2600' }, abissal: { n: 'Abissal', bg: 'linear-gradient(160deg,#08223F,#0A5C6B)', fg: '#7FF0E6' },
+};
+C.AV_FRAMES = { nenhuma: { n: 'Sem moldura', c: '' }, bronze: { n: 'Bronze', c: '#C27A3A' }, prata: { n: 'Prata', c: '#A9B6C3' }, ouro: { n: 'Ouro', c: '#E2AE2C' }, lenda: { n: 'Lenda', c: 'conic-gradient(#3DD6CE,#FFC23D,#FF6A5C,#7656D0,#3DD6CE)' } };
+C.AV_FREE = { icons: ['peixe', 'anzol', 'onda', 'barco', 'ancora', 'vara'], colors: ['mar', 'ceu', 'coral', 'sol', 'noite', 'alga', 'areia', 'roxo'], frames: ['nenhuma'] };
+
+// conquistas: tudo calculado a partir dos próprios registros no app
+C.achStats = (uid) => {
+  const mine = S.posts.filter((p) => p.uid === uid && p.kind !== 'relato');
+  const myIds = new Set(mine.map((p) => p.id));
+  const hours = mine.map((p) => p.cond && Number.isFinite(p.cond.hour) ? p.cond.hour : new Date(p.ts).getHours());
+  const since = Date.now() - 30 * D, by = new Map();
+  for (const p of S.posts) { if (p.ts < since || p.kind === 'relato') continue; const o = by.get(p.uid) || { uid: p.uid, n: 0, sp: new Set(), rel: 0 }; o.n++; o.sp.add(p.species); if (p.released) o.rel++; by.set(p.uid, o); }
+  const rank = [...by.values()].sort((a, b) => b.sp.size - a.sp.size || b.rel - a.rel || b.n - a.n).findIndex((r) => r.uid === uid);
+  return {
+    caps: mine.length, species: new Set(mine.map((p) => p.species).filter(Boolean)).size, spots: new Set(mine.map((p) => p.spotId).filter(Boolean)).size,
+    night: hours.filter((h) => h >= 19 || h < 4).length, dawn: hours.filter((h) => h >= 4 && h < 7).length, released: mine.filter((p) => p.released).length,
+    comments: S.comments.filter((c) => c.uid === uid).length, likes: [...S.likes.values()].filter((l) => myIds.has(l.postId) && l.uid !== uid).length, rank: rank < 0 ? 99 : rank + 1,
+  };
+};
+C.ACH = [
+  { id: 'cap1', t: 'Primeira captura', how: 'Registre sua primeira captura', v: (s) => s.caps, goal: 1, r: ['icon', 'isca'] },
+  { id: 'cap3', t: 'Pegando o jeito', how: 'Registre 3 capturas', v: (s) => s.caps, goal: 3, r: ['icon', 'caranguejo'] },
+  { id: 'cap5', t: 'Pescador de fim de semana', how: 'Registre 5 capturas', v: (s) => s.caps, goal: 5, r: ['frame', 'bronze'] },
+  { id: 'cap10', t: 'Linha esticada', how: 'Registre 10 capturas', v: (s) => s.caps, goal: 10, r: ['icon', 'robalo'] },
+  { id: 'cap20', t: 'Veterano da mureta', how: 'Registre 20 capturas', v: (s) => s.caps, goal: 20, r: ['frame', 'prata'] },
+  { id: 'cap25', t: 'Mar aberto', how: 'Registre 25 capturas', v: (s) => s.caps, goal: 25, r: ['icon', 'tubarao'] },
+  { id: 'cap50', t: 'Lobo do mar', how: 'Registre 50 capturas', v: (s) => s.caps, goal: 50, r: ['frame', 'ouro'] },
+  { id: 'sp5', t: 'Curioso do fundo', how: 'Capture 5 espécies diferentes', v: (s) => s.species, goal: 5, r: ['icon', 'polvo'] },
+  { id: 'sp10', t: 'Naturalista', how: 'Capture 10 espécies diferentes', v: (s) => s.species, goal: 10, r: ['color', 'abissal'] },
+  { id: 'sp15', t: 'Lenda do Cardume', how: 'Capture 15 espécies diferentes', v: (s) => s.species, goal: 15, r: ['frame', 'lenda'] },
+  { id: 'spot3', t: 'Explorador', how: 'Pesque em 3 pontos diferentes', v: (s) => s.spots, goal: 3, r: ['icon', 'farol'] },
+  { id: 'night', t: 'Coruja', how: 'Registre uma captura à noite (19h–4h)', v: (s) => s.night, goal: 1, r: ['icon', 'lua'] },
+  { id: 'dawn', t: 'Madrugador', how: 'Registre uma captura entre 4h e 7h', v: (s) => s.dawn, goal: 1, r: ['icon', 'alvorada'] },
+  { id: 'rel5', t: 'Pesca consciente', how: 'Solte 5 peixes', v: (s) => s.released, goal: 5, r: ['icon', 'soltura'] },
+  { id: 'rel20', t: 'Guardião do mar', how: 'Solte 20 peixes', v: (s) => s.released, goal: 20, r: ['color', 'ouro'] },
+  { id: 'com10', t: 'Boa conversa', how: 'Faça 10 comentários', v: (s) => s.comments, goal: 10, r: ['icon', 'gaivota'] },
+  { id: 'like20', t: 'Querido da comunidade', how: 'Receba 20 curtidas de outras pessoas', v: (s) => s.likes, goal: 20, r: ['icon', 'estrela'] },
+  { id: 'top3', t: 'Pódio', how: 'Fique entre os 3 primeiros do ranking de 30 dias', v: (s) => s.rank <= 3 ? 1 : 0, goal: 1, r: ['icon', 'coroa'], keep: true },
+];
+const REW_KEY = { icon: 'icons', color: 'colors', frame: 'frames' };
+// o que a pessoa já liberou (conquistas guardadas no perfil não somem, ex.: pódio)
+C.unlocked = (uid = S.uid) => {
+  const st = C.achStats(uid), prof = S.profiles.get(uid) || {}, kept = new Set(prof.ach || []);
+  const done = new Set(C.ACH.filter((a) => a.v(st) >= a.goal || kept.has(a.id)).map((a) => a.id));
+  const u = { icons: new Set(C.AV_FREE.icons), colors: new Set(C.AV_FREE.colors), frames: new Set(C.AV_FREE.frames), done, st };
+  for (const a of C.ACH) if (done.has(a.id)) u[REW_KEY[a.r[0]]].add(a.r[1]);
+  return u;
+};
+C.rewardName = (r) => r[0] === 'icon' ? 'Ícone ' + C.AV_ICONS[r[1]].n : r[0] === 'color' ? 'Cor ' + C.AV_COLORS[r[1]].n : 'Moldura ' + C.AV_FRAMES[r[1]].n;
+C.whoUnlocks = (type, key) => C.ACH.find((a) => a.r[0] === type && a.r[1] === key);
+
+// desenha o avatar de qualquer pessoa (sem avatar escolhido: iniciais, como antes)
+C.avArt = (av, cls = '', label = '') => {
+  const ico = C.AV_ICONS[av.i] || C.AV_ICONS.peixe, col = C.AV_COLORS[av.c] || C.AV_COLORS.mar, fr = C.AV_FRAMES[av.f] || C.AV_FRAMES.nenhuma;
+  const img = (v) => /gradient/.test(v) ? v : `linear-gradient(${v},${v})`;
+  return `<span class="avatar av ${cls} ${fr.c ? 'framed' : ''}" style="--avbg:${col.bg.startsWith('linear') ? '#0B2A3A' : col.bg};--avimg:${img(col.bg)};--avfg:${col.fg};--ringimg:${fr.c ? img(fr.c) : 'none'}" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><svg viewBox="0 0 32 32" fill="currentColor">${ico.d}</svg></span>`;
+};
+C.avatar = (uid, cls = '') => {
+  const p = S.profiles.get(uid), av = p && p.avatar;
+  if (av && av.i) return C.avArt(av, cls);
+  return `<span class="avatar ${cls}" aria-hidden="true">${esc(C.initials(C.name(uid)))}</span>`;
+};
+
+// avisa quando algo novo é liberado (só depois do primeiro carregamento)
+C.checkUnlocks = () => {
+  if (!S.uid || !S.profilesLoaded || !S.postsLoaded) return;
+  const key = 'cardume.ach.' + S.uid, u = C.unlocked(), ids = [...u.done];
+  let seen = null; try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch { }
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch { }
+  const prof = S.profiles.get(S.uid) || {};
+  const keepNew = C.ACH.filter((a) => a.keep && u.done.has(a.id) && !(prof.ach || []).includes(a.id)).map((a) => a.id);
+  if (keepNew.length && C.cap.db) C.cap.db.doc('profiles/' + S.uid).set({ ...prof, ach: [...new Set([...(prof.ach || []), ...keepNew])] }).catch(() => { });
+  if (!seen) return;
+  const fresh = C.ACH.filter((a) => u.done.has(a.id) && !seen.includes(a.id));
+  if (fresh.length) C.unlockToast(fresh[0], fresh.length - 1);
+};
+C.unlockToast = (a, more) => {
+  const t = document.createElement('button'); t.className = 'unlock'; t.type = 'button';
+  const prev = a.r[0] === 'icon' ? C.avArt({ i: a.r[1], c: 'sol' }, 'sm') : a.r[0] === 'color' ? C.avArt({ i: 'peixe', c: a.r[1] }, 'sm') : C.avArt({ i: 'peixe', c: 'mar', f: a.r[1] }, 'sm');
+  t.innerHTML = `${prev}<span><b>${esc(a.t)}</b><span>${esc(C.rewardName(a.r))} liberado${a.r[0] === 'color' || a.r[0] === 'frame' ? 'a' : ''}${more > 0 ? ` · +${more}` : ''}</span></span>`;
+  t.onclick = () => { t.remove(); C.openAvatar(); };
+  document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 4200); setTimeout(() => t.remove(), 4700);
+};
+
+// escolher o avatar
+C.openAvatar = () => {
+  if (!C.needDb()) return;
+  const prof = S.profiles.get(S.uid) || {}, u = C.unlocked();
+  const cur = { i: 'peixe', c: 'mar', f: 'nenhuma', ...(prof.avatar || {}) };
+  const tile = (type, key, inner, name) => {
+    const set = u[REW_KEY[type]], open = set.has(key), on = cur[type[0] === 'i' ? 'i' : type[0] === 'c' ? 'c' : 'f'] === key;
+    const a = !open && C.whoUnlocks(type, key);
+    return `<button type="button" class="avopt ${on ? 'on' : ''} ${open ? '' : 'locked'}" data-avt="${type}" data-k="${key}" aria-pressed="${on}" aria-label="${esc(name)}${open ? '' : ' (bloqueado: ' + esc(a ? a.how : '') + ')'}">${inner}${open ? '' : `<span class="lock">${ic('lock')}</span>`}</button>`;
+  };
+  const draw = (b) => {
+    const total = C.ACH.length, done = u.done.size;
+    $('#avBody', b).innerHTML = `<div class="avhero">${C.avArt(cur, 'xl')}<div><b>${esc(C.myName())}</b><span class="xs muted">${esc(C.AV_ICONS[cur.i].n)} · ${esc(C.AV_COLORS[cur.c].n)}${cur.f !== 'nenhuma' ? ' · moldura ' + esc(C.AV_FRAMES[cur.f].n) : ''}</span><span class="xs muted num">${done} de ${total} conquistas</span></div></div>
+    <div class="avsec">Ícone</div><div class="avgrid">${Object.entries(C.AV_ICONS).map(([k, o]) => tile('icon', k, C.avArt({ i: k, c: cur.c }, ''), o.n)).join('')}</div>
+    <div class="avsec">Cor</div><div class="avgrid colors">${Object.entries(C.AV_COLORS).map(([k, o]) => tile('color', k, `<span class="swatch" style="background:${o.bg}"></span>`, o.n)).join('')}</div>
+    <div class="avsec">Moldura</div><div class="avgrid">${Object.entries(C.AV_FRAMES).map(([k, o]) => tile('frame', k, C.avArt({ i: cur.i, c: cur.c, f: k }, ''), o.n)).join('')}</div>
+    <p class="xs muted" id="avHint" style="min-height:18px;margin:12px 2px 0">Toque num item com cadeado para ver como liberar.</p>
+    <button class="btn block" id="avSave" style="margin-top:8px">Salvar avatar</button>
+    ${prof.avatar ? '<button class="btn ghost block" id="avReset" type="button" style="margin-top:8px">Voltar para as iniciais</button>' : ''}`;
+  };
+  C.sheet('Seu avatar', '<div class="pad" id="avBody" style="padding-top:0"></div>', (b) => {
+    draw(b);
+    b.addEventListener('click', async (e) => {
+      const o = e.target.closest('[data-avt]');
+      if (o) {
+        const type = o.dataset.avt, key = o.dataset.k;
+        if (o.classList.contains('locked')) { const a = C.whoUnlocks(type, key), have = a ? Math.min(a.goal, a.v(u.st)) : 0; $('#avHint', b).innerHTML = a ? `<b>${esc(a.t)}:</b> ${esc(a.how)} <span class="num">(${have}/${a.goal})</span>` : ''; return; }
+        cur[type === 'icon' ? 'i' : type === 'color' ? 'c' : 'f'] = key; draw(b); return;
+      }
+      if (e.target.closest('#avSave')) {
+        const p = S.profiles.get(S.uid) || {};
+        try { await C.cap.db.doc('profiles/' + S.uid).set({ ...p, nick: p.nick || C.myName(), avatar: { i: cur.i, c: cur.c, f: cur.f }, updatedAt: Date.now() }); C.closeSheet(); C.toast('Avatar salvo', 'fish'); } catch (er) { C.dbError(er); }
+      }
+      if (e.target.closest('#avReset')) {
+        const { avatar, ...p } = S.profiles.get(S.uid) || {};
+        try { await C.cap.db.doc('profiles/' + S.uid).set({ ...p, updatedAt: Date.now() }); C.closeSheet(); C.toast('Voltou para as iniciais', 'fish'); } catch (er) { C.dbError(er); }
+      }
+    });
+  });
+};
+C.achHtml = () => {
+  const u = C.unlocked(), list = [...C.ACH].sort((a, b) => (u.done.has(b.id) - u.done.has(a.id)) || (a.v(u.st) / a.goal < b.v(u.st) / b.goal ? 1 : -1));
+  return `<div class="list ach">${list.map((a) => { const ok = u.done.has(a.id), have = Math.min(a.goal, a.v(u.st));
+    const prev = a.r[0] === 'icon' ? C.avArt({ i: a.r[1], c: ok ? 'sol' : 'noite' }, 'sm') : a.r[0] === 'color' ? C.avArt({ i: 'peixe', c: a.r[1] }, 'sm') : C.avArt({ i: 'peixe', c: 'mar', f: a.r[1] }, 'sm');
+    return `<button data-act="avatar" class="${ok ? 'ok' : ''}">${prev}<span class="grow"><b>${esc(a.t)}</b><span class="xs muted" style="display:block">${ok ? esc(C.rewardName(a.r)) + ' liberado' + (a.r[0] === 'icon' ? '' : 'a') : esc(a.how)}</span>${ok ? '' : `<span class="meter" style="display:block;margin-top:6px"><i style="width:${have / a.goal * 100}%"></i></span>`}</span><span class="num ${ok ? 'okmark' : 'xs muted'}">${ok ? ic('check') : `${have}/${a.goal}`}</span></button>`; }).join('')}</div>`;
+};
 
 /* ---------------- inicialização ---------------- */
 C.route();

@@ -412,3 +412,37 @@ textarea.input{min-height:90px;resize:vertical}
 .fcal .d.past b{opacity:.5;filter:saturate(.6)}
 .fcal .d.today{box-shadow:inset 0 0 0 2px var(--acc)}
 .fbadge{display:grid;place-items:center;flex:0 0 auto;width:38px;height:38px;border-radius:12px;color:#10212B;font-weight:600;font-size:14px}
+
+/* avatares de pescador */
+.avatar.av{background:var(--avimg);color:var(--avfg)}
+.avatar.av svg{width:60%;height:60%;display:block}
+.avatar.av.framed{border:3px solid transparent;background:var(--avimg) padding-box,var(--ringimg) border-box;box-shadow:inset 0 0 0 1.5px var(--bg)}
+.avatar.av.framed svg{width:56%;height:56%}
+.avatar.xl{width:96px;height:96px}
+.avbtn{display:inline-grid;padding:0;border-radius:50%;position:relative;flex:none}
+.avbtn:focus-visible{outline:2.5px solid var(--acc);outline-offset:4px}
+.avedit .pen{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--s1);color:var(--ink);box-shadow:var(--sh);z-index:2}
+.avedit .pen svg{width:15px;height:15px}
+.avhero{display:flex;align-items:center;gap:18px;padding:6px 2px 4px}
+.avhero>div{display:flex;flex-direction:column;gap:3px;min-width:0}.avhero b{font-size:18px}
+.avsec{margin:20px 2px 10px;font-size:13px;font-weight:600;color:var(--ink2)}
+.avgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.avopt{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:16px;background:var(--s2);transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s}
+.avopt .avatar{width:72%;height:72%}
+.avopt.on{box-shadow:inset 0 0 0 2.5px var(--acc);background:var(--accSoft)}
+.avopt:active{transform:scale(.94)}
+.avopt.locked .avatar,.avopt.locked .swatch{filter:saturate(.55);opacity:.45}
+.avopt .lock{position:absolute;right:4px;bottom:4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--s1);color:var(--ink2);box-shadow:var(--sh)}
+.avopt .lock svg{width:12px;height:12px}
+.avgrid.colors{grid-template-columns:repeat(5,minmax(0,1fr))}
+.avopt .swatch{width:62%;height:62%;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+[data-scheme=dark] .avopt .swatch{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16)}
+.ach>button .avatar{margin:0 2px}
+.ach>button:not(.ok) .avatar{filter:grayscale(.85);opacity:.55}
+.ach .okmark{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--q4);color:#fff}
+.ach .okmark svg{width:16px;height:16px}
+.unlock{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,0);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(92vw,420px);padding:10px 18px 10px 10px;border-radius:99px;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgba(6,24,38,.28);text-align:left;animation:unl .5s cubic-bezier(.16,1,.3,1) both}
+.unlock>span{display:flex;flex-direction:column;line-height:1.25}.unlock b{font-size:14px}.unlock>span>span{font-size:12.5px;opacity:.8}
+.unlock.out{transition:opacity .4s,transform .4s;opacity:0;transform:translate(-50%,-12px)}
+@keyframes unl{from{opacity:0;transform:translate(-50%,-16px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+[data-motion=off] .unlock{animation:none}
