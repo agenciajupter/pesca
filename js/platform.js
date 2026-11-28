@@ -33,10 +33,11 @@
       try { await fs.enablePersistence({ synchronizeTabs: true }); } catch { }
       await auth.getRedirectResult().catch(() => null);
       me = await new Promise((ok) => { const off = auth.onAuthStateChanged((u) => { off(); ok(u); }); });
+      // só conta Google: sessões antigas de convidado são encerradas
+      if (me && me.isAnonymous) { await auth.signOut().catch(() => { }); me = null; }
       if (!me) me = await new Promise((ok) => {
         gate('Pesca, maré, lua e a comunidade de pescadores em tempo real.', [
-          ['Entrar com Google', async () => { const p = new firebase.auth.GoogleAuthProvider(); try { const r = await auth.signInWithPopup(p); ok(r.user); } catch (e) { if (e && /popup/i.test(e.code || '')) auth.signInWithRedirect(p); else alert('Não foi possível entrar: ' + (e.message || e)); } }],
-          ['Entrar como convidado', async () => { try { const r = await auth.signInAnonymously(); ok(r.user); } catch (e) { alert('Ative o login Anônimo no Firebase (passo 1.3 do LEIA-ME).'); } }, true]
+          ['Entrar com Google', async () => { const p = new firebase.auth.GoogleAuthProvider(); try { const r = await auth.signInWithPopup(p); ok(r.user); } catch (e) { if (e && /popup/i.test(e.code || '')) auth.signInWithRedirect(p); else alert('Não foi possível entrar: ' + (e.message || e)); } }]
         ]);
       });
       hideGate();
@@ -80,7 +81,7 @@
 
   /* ---------- user ---------- */
   const user = {
-    id: async () => me && me.uid, me: async () => ({ name: (me && (me.displayName || (me.isAnonymous ? 'Convidado' : ''))) || 'Pescador' }),
+    id: async () => me && me.uid, me: async () => ({ name: (me && (me.displayName || '')) || 'Pescador' }),
     isOwner: async () => !!(me && CFG.ownerUid && me.uid === CFG.ownerUid), can: async () => true, canEdit: async () => false,
     signOut: async () => { await auth.signOut(); location.reload(); }
   };
@@ -124,7 +125,9 @@
   };
   window.CARDUME_PHOTO = async (id) => { const d = await fs.doc('photos/' + id).get(); return d.exists ? d.data().data : null; };
 
-  /* ---------- sample: IA com a chave do próprio usuário ---------- */
+  /* ---------- sample: IA pelo servidor do app (aiProxy) ou, se não houver, com a chave do próprio usuário ---------- */
+  const PROXY = CFG.aiProxy && /^https:\/\//.test(CFG.aiProxy) ? CFG.aiProxy.replace(/\/+$/, '') : '';
+  window.CARDUME_AI_PROXY = !!PROXY;
   const MODELS = { complex: 'claude-opus-5-5', default: 'claude-sonnet-5-5', quick: 'claude-haiku-5-5' };
   const key = () => { try { return JSON.parse(localStorage.getItem('cardume.settings') || '{}').aiKey || ''; } catch { return ''; } };
   async function toB64(blob) {
@@ -133,7 +136,7 @@
     return c.toDataURL('image/jpeg', 0.88).split(',')[1];
   }
   async function ask(input, opts = {}, wantJson) {
-    const k = key(); if (!k) throw { code: 'not_granted', message: 'Coloque sua chave da IA em Ajustes › Inteligência artificial.' };
+    const k = key(); if (!PROXY && !k) throw { code: 'not_granted', message: 'IA não configurada.' };
     let msgs = typeof input === 'string' ? [{ role: 'user', content: input }] : input.map((m) => ({ role: m.role, content: m.content }));
     // une turnos seguidos do mesmo papel
     msgs = msgs.reduce((a, m) => { const l = a[a.length - 1]; if (l && l.role === m.role) l.content += '\n\n' + m.content; else a.push({ ...m }); return a; }, []);
@@ -144,11 +147,17 @@
     }
     const body = { model: MODELS[opts.modelTier] || MODELS.default, max_tokens: 2000, messages: msgs };
     if (wantJson) body.system = 'Responda somente com JSON válido, sem texto antes ou depois.';
+    if (opts.continuation) body.continuation = true;
     let r;
     try {
-      r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: opts.signal, headers: { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
-    } catch (e) { throw { code: e && e.name === 'AbortError' ? 'cancelled' : 'upstream_error', message: String(e) }; }
-    if (!r.ok) { const t = await r.text(); throw { code: r.status === 401 ? 'not_granted' : r.status === 429 ? 'rate_limited' : 'upstream_error', message: t.slice(0, 300) }; }
+      if (PROXY) {
+        await ready; const u = auth && auth.currentUser; if (!u) throw { code: 'not_granted', message: 'Entre com sua conta Google.' };
+        r = await fetch(PROXY, { method: 'POST', signal: opts.signal, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body) });
+      } else r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: opts.signal, headers: { 'content-type': 'application/json', 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify(body) });
+    } catch (e) { if (e && e.code) throw e; throw { code: e && e.name === 'AbortError' ? 'cancelled' : 'upstream_error', message: String(e) }; }
+    if (!r.ok) { const t = await r.text(); let msg = ''; try { msg = PROXY ? (JSON.parse(t).error || '') : ''; } catch { }
+      throw { code: r.status === 401 ? 'not_granted' : r.status === 429 ? 'rate_limited' : 'upstream_error', message: t.slice(0, 300), text: r.status === 429 || r.status === 401 ? msg : '' }; }
+    if (PROXY) { const left = r.headers.get('x-ia-restante'), lim = r.headers.get('x-ia-limite'); if (left !== null) { window.CARDUME_AI_LEFT = { left: +left, lim: +lim }; if (+left <= 3 && window.C && window.C.toast) setTimeout(() => window.C.toast(+left === 0 ? 'Esse foi seu último uso de IA hoje.' : `Restam ${left} usos de IA hoje.`, 'spark'), 400); } }
     const j = await r.json(); const text = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
     opts.onText && opts.onText({ text, delta: text });
     return { text, truncated: j.stop_reason === 'max_tokens' };
@@ -159,7 +168,7 @@
     const m = text.match(/```(?:json)?\s*([\s\S]*?)```/); const raw = m ? m[1] : text.slice(Math.min(...['{', '['].map((c) => { const i = text.indexOf(c); return i < 0 ? 1e9 : i; })), Math.max(text.lastIndexOf('}'), text.lastIndexOf(']')) + 1);
     try { return JSON.parse(raw); } catch { throw { code: 'invalid_json', message: 'Resposta não veio em JSON', text }; }
   };
-  sample.limits = async () => ({ maxPromptBytes: 200000, images: key() ? { maxCount: 4, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } : undefined });
+  sample.limits = async () => ({ maxPromptBytes: 200000, images: PROXY || key() ? { maxCount: 4, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } : undefined });
 
   /* ---------- mcp: imita o conector Mapbox chamando a API com o token público ---------- */
   const MB = CFG.mapboxToken && !/COLE_AQUI/.test(CFG.mapboxToken) ? CFG.mapboxToken : '';

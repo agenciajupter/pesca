@@ -384,3 +384,31 @@ textarea.input{min-height:90px;resize:vertical}
 #gate h1{font-size:34px;color:#fff}#gate p{margin:0;color:#D6E6F3;line-height:1.5}
 #gate .gate-act{display:grid;gap:10px;width:100%;margin-top:10px}
 #gate .btn{background:#fff;color:#0D2B45}#gate .btn.ghost{background:rgba(255,255,255,.12);color:#fff}
+
+/* atividade dos peixes: dia / semana / mês */
+.subseg{display:flex;gap:4px;margin:4px 18px 0;padding:4px;border-radius:99px;background:var(--s2)}
+.subseg button{flex:1;height:36px;border-radius:99px;font-size:13.5px;font-weight:500;color:var(--ink2)}
+.subseg button.on{background:var(--acc);color:var(--accInk)}
+.fstrip{display:flex;gap:8px;padding:14px 18px 2px}
+.fstrip button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:62px;padding:10px 6px;border-radius:16px;background:var(--s1);box-shadow:var(--sh);font-size:12px;color:var(--ink2)}
+.fstrip button b{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#10212B;font-size:14px;font-weight:600}
+.fstrip button em{font-style:normal;font-size:12px;color:var(--ink)}
+.fstrip button.on{box-shadow:inset 0 0 0 2px var(--acc),var(--sh);color:var(--ink)}
+.week{margin:0 18px;padding:4px 12px;border-radius:var(--r2);background:var(--s1);box-shadow:var(--sh)}
+.week>button{display:grid;grid-template-columns:64px minmax(0,1fr) 62px;gap:10px;align-items:center;width:100%;padding:10px 0;border-bottom:1px solid var(--line);text-align:left}
+.week>button:last-of-type{border-bottom:0}
+.week .wd{display:flex;flex-direction:column;line-height:1.25}.week .wd b{font-size:14px}
+.heat{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:1.5px;height:26px}
+.heat i{display:block;border-radius:3px}
+.week .ws{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.week .ws b{min-width:36px;padding:3px 0;border-radius:99px;text-align:center;color:#10212B;font-size:13.5px;font-weight:600}
+.heatax{display:grid;grid-template-columns:64px minmax(0,1fr) 62px;gap:10px;padding:2px 0 8px}
+.heatax div{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3)}
+.fcal .d{gap:2px;padding:4px 0 3px}
+.fcal .d .dn{font-size:11px;color:var(--ink3)}
+.fcal .d b{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:#10212B;font-size:12.5px;font-weight:600}
+.fcal .d em{display:block;height:12px}
+.fcal .d canvas.pm{width:12px;height:12px;border-radius:50%;background:#0d2136;display:block}
+.fcal .d.past b{opacity:.5;filter:saturate(.6)}
+.fcal .d.today{box-shadow:inset 0 0 0 2px var(--acc)}
+.fbadge{display:grid;place-items:center;flex:0 0 auto;width:38px;height:38px;border-radius:12px;color:#10212B;font-weight:600;font-size:14px}

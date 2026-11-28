@@ -323,7 +323,7 @@ C.assistant = () => {
         turns.push({ role: 'assistant', content: text });
       } catch (e) {
         turns.pop();
-        bubble.textContent = e.text || ({ not_granted: window.CARDUME_HOSTED ? 'Para usar a IA, coloque sua chave em Ajustes › Inteligência artificial.' : 'Você não autorizou o uso da IA nesta página.', rate_limited: 'Muitas perguntas seguidas. Tente em instantes.', cancelled: '' }[e.code] ?? 'Não consegui responder agora. Tente de novo.');
+        bubble.textContent = e.text || ({ not_granted: window.CARDUME_HOSTED ? (window.CARDUME_AI_PROXY ? 'Entre com sua conta Google para usar a IA.' : 'A IA ainda não foi ativada neste app.') : 'Você não autorizou o uso da IA nesta página.', rate_limited: 'Muitas perguntas seguidas. Tente em instantes.', cancelled: '' }[e.code] ?? 'Não consegui responder agora. Tente de novo.');
       }
     };
     $$('#sugg button', b).forEach((x) => x.onclick = () => ask(x.textContent));
@@ -379,9 +379,9 @@ ${cands.length ? `ESPÉCIES CANDIDATAS (base de conhecimento do app, com os tra�
 ${fb ? `Correções feitas por pescadores desta região em identificações anteriores (leve em conta): ${fb}.` : ''}
 Nome popular: use o nome usado pelos pescadores EXATAMENTE em ${reg.label}${inBR ? '' : ' (no idioma local, com o nome em português entre parênteses)'}. Não confunda nomes de regiões diferentes.
 Seja honesto: se a foto não mostra um traço decisivo, baixe a confiança e diga qual foto falta.
-Responda apenas JSON: {"cientifico": string, "nome_local": string, "outros_nomes": [string], "confianca": 0-1, "justificativa": "1-2 frases citando os traços decisivos", "descartados": [{"cientifico": string, "motivo": string}], "alternativas": [{"cientifico": string, "nome_local": string, "confianca": 0-1}], "fora_da_lista": boolean, "foto_que_falta": string ou ""}`, { images: imgs, modelTier: 'complex', signal: ctl.signal });
+Responda apenas JSON: {"cientifico": string, "nome_local": string, "outros_nomes": [string], "confianca": 0-1, "justificativa": "1-2 frases citando os traços decisivos", "descartados": [{"cientifico": string, "motivo": string}], "alternativas": [{"cientifico": string, "nome_local": string, "confianca": 0-1}], "fora_da_lista": boolean, "foto_que_falta": string ou ""}`, { images: imgs, modelTier: 'complex', signal: ctl.signal, continuation: true });
     renderId(out, r, reg, apply, o);
-  } catch (e) { out.innerHTML = `<div class="idcard">${esc({ not_granted: window.CARDUME_HOSTED ? 'Para identificar peixes, coloque sua chave da IA em Ajustes › Inteligência artificial.' : 'Uso da IA não autorizado.', images_unavailable: 'Envio de imagens para a IA não disponível aqui.', image_rejected: 'Imagem não aceita. Tente outra foto.', rate_limited: 'Muitas tentativas. Aguarde um pouco.', invalid_json: 'A resposta veio incompleta. Toque em identificar de novo.' }[e.code] || 'Não foi possível identificar agora.')}</div>`; }
+  } catch (e) { out.innerHTML = `<div class="idcard">${esc(((e.code === 'rate_limited' || e.code === 'not_granted') && e.text) || { not_granted: window.CARDUME_HOSTED ? (window.CARDUME_AI_PROXY ? 'Entre com sua conta Google para identificar peixes.' : 'A IA ainda não foi ativada neste app.') : 'Uso da IA não autorizado.', images_unavailable: 'Envio de imagens para a IA não disponível aqui.', image_rejected: 'Imagem não aceita. Tente outra foto.', rate_limited: 'Muitas tentativas. Aguarde um pouco.', invalid_json: 'A resposta veio incompleta. Toque em identificar de novo.' }[e.code] || 'Não foi possível identificar agora.')}</div>`; }
 };
 function renderId(out, r, reg, apply, o) {
   const conf = Math.max(0, Math.min(1, +r.confianca || 0));
@@ -456,7 +456,7 @@ function drawSettings() {
   <div class="setsec">Privacidade</div><div class="list">
     <button data-act="privacy">${ic('lock')}<span class="grow">Localização padrão das capturas</span><span class="val">${{ exata: 'Ponto exato', aproximada: 'Só a região', sem: 'Sem local' }[S.mine.privacy || 'aproximada']}</span>${ic('next')}</button>
     <div style="display:block;padding:0">${sw('sharePresence', 'Compartilhar presença ao pescar', 'Outros veem que há alguém no ponto, nunca sua posição exata')}</div></div>
-  ${window.CARDUME_HOSTED ? `<div class="setsec">Inteligência artificial</div><div class="list" style="display:block">
+  ${window.CARDUME_HOSTED && !window.CARDUME_AI_PROXY ? `<div class="setsec">Inteligência artificial</div><div class="list" style="display:block">
     <div class="setrow"><div class="lbl"><span class="tile t-coral">${ic('spark')}</span><span><b style="font-weight:500">Chave da Anthropic</b><br><span class="xs muted">Usada no assistente e na identificação de peixes. Fica guardada só neste aparelho e é enviada direto para a Anthropic. O uso é cobrado na sua conta da Anthropic.</span></span></div>
       <input class="input" type="password" data-txt="aiKey" placeholder="sk-ant-..." value="${esc(C.cfg.aiKey || '')}" autocomplete="off">
       <span class="xs muted">${C.cfg.aiKey ? 'Chave salva neste aparelho.' : 'Sem chave: as funções de IA ficam desligadas.'} Crie em console.anthropic.com › API Keys.</span></div></div>` : ''}

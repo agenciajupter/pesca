@@ -182,7 +182,9 @@
     parts.fase = syz * 0.22;
     // tempo (SIMULADO enquanto a API não está ligada)
     const w = weather(spot, date);
-    parts.tempo = (w.pTrend < -0.3 && w.pTrend > -2 ? 0.15 : w.pTrend <= -2 ? -0.1 : 0) - Math.max(0, (w.wind - 22) / 40);
+    // além do horizonte da previsão (7 dias) o tempo não entra: só lua, sol e maré
+    const farW = t > dayStart(new Date()) + 8 * D;
+    parts.tempo = farW ? 0 : (w.pTrend < -0.3 && w.pTrend > -2 ? 0.15 : w.pTrend <= -2 ? -0.1 : 0) - Math.max(0, (w.wind - 22) / 40);
     const raw = 0.08 + parts.solunar * 0.26 + parts.luz * 0.24 + parts.noite + parts.mare * 0.3 + parts.fase * 0.6 + parts.tempo;
     return { score: Math.round(Math.max(3, Math.min(100, raw * 100))), parts, tide: tideS, w };
   }

@@ -4,7 +4,8 @@ rules_version = '2';
 // Para ter acesso de moderador, troque SEU_UID_AQUI pelo seu UID (Authentication › Usuários).
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signed() { return request.auth != null; }
+    // só contas Google (convidado não acessa)
+    function signed() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
     function isMe(uid) { return signed() && request.auth.uid == uid; }
     function admin() { return signed() && request.auth.uid in ['SEU_UID_AQUI']; }
     function mine() { return signed() && request.resource.data.uid == request.auth.uid; }

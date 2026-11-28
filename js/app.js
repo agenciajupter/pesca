@@ -136,6 +136,11 @@ C.subscribe = () => {
   if (S.isOwner) db.collection('reports').limit(500).onSnapshot((snap) => { S.reports = snap.docs.map((d) => ({ id: d.id, ...d.data() })); }, () => { });
   if (S.uid) {
     const base = 'data/users/' + S.uid;
+    db.doc(base + '/settings').onSnapshot((d) => {
+      const r = d.exists ? d.data() : null;
+      if (r && (r._ts || 0) > (C.cfg._ts || 0)) { Object.assign(C.cfg, r); C.saveCfgLocal(); C.applyTheme(); C.render(true); }
+      else if (!r && C.cfg._ts) C.saveCfgRemote();
+    }, () => { });
     db.doc(base + '/state').onSnapshot((d) => { if (d.exists) Object.assign(S.mine, d.data()); C.render(); }, () => { });
     db.collection(base).where('type', '==', 'session').limit(200).onSnapshot((snap) => { S.sessions = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.start - a.start); C.renderSoft(); }, () => { });
     db.collection(base).where('type', '==', 'spot').limit(200).onSnapshot((snap) => { S.privSpots = new Map(snap.docs.map((d) => [d.id, { id: d.id, private: true, ...d.data() }])); C.render(); }, () => { });
@@ -216,7 +221,14 @@ C.myName = () => (S.uid && S.profiles.get(S.uid)?.nick) || (S.me && S.me.name) |
 const CFG_KEY = 'cardume.settings';
 const CFG_DEF = { theme: 'auto', text: 'md', motion: 'on', temp: 'c', wind: 'kmh', weight: 'kg', length: 'cm', region: 'auto', notifFav: true, notifComm: true, sharePresence: true };
 C.cfg = (() => { try { return { ...CFG_DEF, ...JSON.parse(localStorage.getItem(CFG_KEY) || '{}') }; } catch { return { ...CFG_DEF }; } })();
-C.setCfg = (patch) => { Object.assign(C.cfg, patch); try { localStorage.setItem(CFG_KEY, JSON.stringify(C.cfg)); } catch { } C.applyTheme(); C.render(true); };
+C.saveCfgLocal = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(C.cfg)); } catch { } };
+// os ajustes ficam no aparelho e também na conta (assim não se perdem se o navegador apagar os dados)
+let cfgT = null;
+C.saveCfgRemote = () => {
+  clearTimeout(cfgT);
+  cfgT = setTimeout(() => { if (!C.cap.db || !S.uid) return; const { aiKey, ...rest } = C.cfg; C.cap.db.doc('data/users/' + S.uid + '/settings').set(JSON.parse(JSON.stringify(rest))).catch(() => { }); }, 600);
+};
+C.setCfg = (patch) => { Object.assign(C.cfg, patch, { _ts: Date.now() }); C.saveCfgLocal(); C.saveCfgRemote(); C.applyTheme(); C.render(true); };
 C.scheme = () => document.documentElement.dataset.scheme || 'light';
 C.applyTheme = () => {
   const r = document.documentElement, m = C.cfg.theme, viewer = r.getAttribute('data-theme');
@@ -511,24 +523,81 @@ C.fc.mar = (el, sp) => {
   </div></section>`;
 };
 
+/* Atividade dos peixes: Dia (por hora), Semana (7 dias) e Mês (calendário) */
+C.fishDays = (sp, from, n) => Array.from({ length: n }, (_, i) => { const t = from + i * D + 12 * H; const da = Env.dayActivity(sp, new Date(t), S.species); return { t, da, v: da.best.avg }; });
+C.fishFar = (t) => t > Env.dayStart(new Date()) + 8 * D;
 C.fc.peixes = (el, sp) => {
-  const da = Env.dayActivity(sp, new Date(), S.species), tom = Env.dayActivity(sp, new Date(Date.now() + D), S.species);
+  const view = S.fishView || 'dia';
+  const views = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']];
+  el.innerHTML = `<div class="subseg" role="tablist" aria-label="Período">${views.map(([k, l]) => `<button role="tab" aria-selected="${view === k}" class="${view === k ? 'on' : ''}" data-fview="${k}">${l}</button>`).join('')}</div>
+  ${S.species ? `<div class="pad" style="padding-top:10px"><button class="chipbtn on" data-setsp="${esc(S.species)}">${ic('fish')}${esc(S.species)} ${ic('close')}</button></div>` : ''}
+  <div id="fishBody"></div>`;
+  C.fishView[view](C.$('#fishBody'), sp);
+};
+C.fishView = {};
+C.fishView.dia = (el, sp) => {
+  const today0 = Env.dayStart(new Date()), selT = S.fishDay && S.fishDay >= today0 ? S.fishDay : today0 + 12 * H, sel = new Date(selT);
+  const isToday = Env.dayStart(sel) === today0, da = Env.dayActivity(sp, sel, S.species);
+  const strip = C.fishDays(sp, today0, 14);
   const list = Object.keys(Env.SPECIES).filter((k) => Env.SPECIES[k].water === (sp.water || 'salgada'));
-  const ranked = list.map((k) => ({ k, v: Env.dayActivity(sp, new Date(), k).best.avg })).sort((a, b) => b.v - a.v);
+  const ranked = list.map((k) => ({ k, v: Env.dayActivity(sp, sel, k).best.avg })).sort((a, b) => b.v - a.v);
   const reg = S.posts.filter((p) => p.spotId === sp.id && p.kind !== 'relato').length;
-  el.innerHTML = `<section class="sec" style="margin-top:6px"><header><h2>Hoje${S.species ? ' · ' + esc(S.species) : ''}</h2>${C.src('b')}</header>${C.actBars(da.hours, C.nowHour(), da.best)}
-  <p class="pad sm" style="margin:10px 0 0">Melhor janela: <b class="num">${hh(da.best.from)}–${hh(da.best.to)}</b> (média ${da.best.avg}). Amanhã: <b class="num">${hh(tom.best.from)}–${hh(tom.best.to)}</b>.</p></section>
-  <section class="sec"><header><h2>Por espécie</h2><span class="xs muted">melhor janela de hoje</span></header>
+  const label = isToday ? 'Hoje' : fmt.dayLong(sel);
+  el.innerHTML = `<div class="hscroll fstrip">${strip.map((d, i) => `<button data-fday="${d.t}" class="${Env.dayStart(new Date(d.t)) === Env.dayStart(sel) ? 'on' : ''}"><span>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : esc(fmt.day(new Date(d.t)).split(',')[0])}</span><b class="num" style="background:${C.actColor(d.v)}">${d.v}</b><em class="num">${fmt.dm(new Date(d.t))}</em></button>`).join('')}</div>
+  <section class="sec" style="margin-top:14px"><header><h2>${esc(label)}</h2>${C.src('b')}</header>${C.actBars(da.hours, isToday ? C.nowHour() : -1, da.best)}
+  <p class="pad sm" style="margin:10px 0 0">Melhor janela: <b class="num">${hh(da.best.from)}–${hh(da.best.to)}</b> · média <b class="num">${da.best.avg}</b> (${esc(C.SCALE.find(([m]) => da.best.avg >= m)[2])}).</p>
+  ${C.fishFar(selT) ? '<p class="pad xs muted" style="margin:6px 0 0">Dia além da previsão do tempo: a estimativa usa só lua, sol e maré.</p>' : ''}</section>
+  <section class="sec"><header><h2>Por espécie</h2><span class="xs muted">melhor janela do dia</span></header>
   <div class="list">${ranked.map(({ k, v }) => `<button data-setsp="${esc(k)}">${ic('fish')}<span class="grow"><b>${esc(k)}</b><span class="meter" style="display:block;margin-top:6px"><i style="width:${v}%"></i></span></span><b class="num">${v}</b></button>`).join('')}</div></section>
-  <section class="sec"><header><h2>Estimativa × registros</h2></header><div class="note">As barras acima são <b>estimativas algorítmicas</b>. Capturas efetivamente registradas neste ponto: <b>${reg}</b>${reg < 5 ? ' — ainda poucas para conclusões.' : '. Veja a inteligência histórica na página do ponto.'}</div></section>`;
+  <section class="sec"><header><h2>Estimativa × registros</h2></header><div class="note">As barras são <b>estimativas algorítmicas</b>. Capturas efetivamente registradas neste ponto: <b>${reg}</b>${reg < 5 ? ', ainda poucas para conclusões.' : '. Veja a inteligência histórica na página do ponto.'}</div></section>`;
+  const on = C.$('.fstrip .on', el); if (on) on.parentElement.scrollLeft = on.offsetLeft - 18;
+};
+C.fishView.semana = (el, sp) => {
+  const today0 = Env.dayStart(new Date()), days = C.fishDays(sp, today0, 7);
+  const best = days.reduce((a, d) => d.v > a.v ? d : a, days[0]);
+  el.innerHTML = `<section class="sec" style="margin-top:14px"><header><h2>Próximos 7 dias</h2>${C.src('b')}</header>
+  <div class="note" style="margin-bottom:12px">Melhor dia da semana: <b>${esc(fmt.dayLong(new Date(best.t)))}</b>, entre <b class="num">${hh(best.da.best.from)}–${hh(best.da.best.to)}</b>.</div>
+  <div class="week">${days.map((d, i) => `<button data-fday="${d.t}"><div class="wd"><b>${i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : esc(fmt.day(new Date(d.t)).split(',')[0])}</b><span class="xs muted num">${fmt.dm(new Date(d.t))}</span></div>
+    <div class="heat" aria-hidden="true">${d.da.hours.map((v) => `<i style="background:${C.actColor(v)}"></i>`).join('')}</div>
+    <div class="ws"><b class="num" style="background:${C.actColor(d.v)}">${d.v}</b><span class="xs muted num">${hh(d.da.best.from)}–${hh(d.da.best.to)}</span></div></button>`).join('')}
+    <div class="heatax"><span></span><div><span>00h</span><span>06h</span><span>12h</span><span>18h</span><span>24h</span></div><span></span></div></div>
+  <div class="legend">${C.SCALE.map(([, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>
+  <p class="pad xs muted" style="margin:10px 0 0">Cada faixa mostra as 24 horas do dia; quanto mais forte a cor, mais atividade. Toque num dia para ver hora a hora.</p></section>`;
+};
+C.fishView.mes = (el, sp) => {
+  const now = new Date(), today0 = Env.dayStart(now);
+  const base = S.fishMonth || (() => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: Env.TZ, year: 'numeric', month: '2-digit' }).format(now).split('-'); return { y: +p[0], m: +p[1] - 1 }; })();
+  S.fishMonth = base;
+  const first = Date.UTC(base.y, base.m, 1, 3), daysIn = new Date(Date.UTC(base.y, base.m + 1, 0)).getUTCDate(), dow0 = new Date(first).getUTCDay();
+  const days = C.fishDays(sp, first, daysIn);
+  const phases = Astro.nextPhases(new Date(first - 2 * D), 7).filter((p) => p.date >= first && p.date < first + daysIn * D);
+  const keyDay = new Map(phases.map((p) => [Math.floor((p.date.getTime() - first) / D), p]));
+  const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(first));
+  const top = days.filter((d) => d.t >= today0).sort((a, b) => b.v - a.v).slice(0, 5);
+  let cells = '';
+  for (let i = 0; i < dow0; i++) cells += '<span></span>';
+  days.forEach((d, i) => { const k = keyDay.get(i), t0 = Env.dayStart(new Date(d.t)), past = t0 < today0;
+    cells += `<button class="d ${t0 === today0 ? 'today' : ''} ${past ? 'past' : ''}" data-fday="${d.t}" title="${esc(fmt.dayLong(new Date(d.t)))} · ${d.v}${k ? ' · ' + esc(k.name) : ''}"><span class="num dn">${i + 1}</span><b class="num" style="background:${C.actColor(d.v)}">${d.v}</b><em>${k ? `<canvas class="pm" width="24" height="24" data-ph="${k.date.getTime()}" aria-label="${esc(k.name)}"></canvas>` : ''}</em></button>`; });
+  el.innerHTML = `<section class="sec" style="margin-top:14px"><header><h2>Calendário de pesca</h2>${C.src('b')}</header>
+  <div class="cal fcal"><div class="ch"><button class="iconbtn" data-fmon="-1" aria-label="Mês anterior">${ic('back')}</button><b>${esc(monthName.charAt(0).toUpperCase() + monthName.slice(1))}</b><button class="iconbtn" data-fmon="1" aria-label="Próximo mês">${ic('next')}</button></div>
+   <div class="grid">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x) => `<span class="dow">${x}</span>`).join('')}${cells}</div>
+   <div class="xs muted" style="margin-top:10px">${phases.map((p) => `${esc(p.name)}: ${fmt.dm(p.date)}`).join(' · ')}</div></div>
+  <div class="legend">${C.SCALE.map(([, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div></section>
+  ${top.length ? `<section class="sec"><header><h2>Melhores dias</h2><span class="xs muted">deste mês</span></header>
+  <div class="list">${top.map((d) => `<button data-fday="${d.t}"><span class="fbadge num" style="background:${C.actColor(d.v)}">${d.v}</span><span class="grow"><b>${esc(fmt.dayLong(new Date(d.t)))}</b><span class="xs muted" style="display:block">Melhor janela ${hh(d.da.best.from)}–${hh(d.da.best.to)}${keyDay.get(Math.round((Env.dayStart(new Date(d.t)) - first) / D)) ? ' · ' + esc(keyDay.get(Math.round((Env.dayStart(new Date(d.t)) - first) / D)).name) : ''}</span></span>${ic('next')}</button>`).join('')}</div></section>` : ''}
+  <section class="sec"><div class="note">A luazinha embaixo da nota marca os dias de mudança de fase. Para dias depois da previsão do tempo (mais de 7 dias), a nota usa <b>só lua, sol e maré</b>, que são calculados com precisão. O tempo daquele dia pode mudar o resultado.</div></section>`;
+  C.$$('.fcal canvas.pm', el).forEach((cv) => C.drawMoonAt(cv, new Date(+cv.dataset.ph), sp.lat < 0));
 };
 
 /* ---------------- delegação de cliques ---------------- */
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-act],[data-fc],[data-spot],[data-mday],[data-cal],[data-setsp],[data-post],[data-like],[data-cmt],[data-follow],[data-user],[data-save],[data-share],[data-report],[data-del]');
+  const t = e.target.closest('[data-go],[data-act],[data-fc],[data-fview],[data-fday],[data-fmon],[data-spot],[data-mday],[data-cal],[data-setsp],[data-post],[data-like],[data-cmt],[data-follow],[data-user],[data-save],[data-share],[data-report],[data-del]');
   if (!t) return;
   if (t.dataset.go) { if (t.dataset.tab) S.fcTab = t.dataset.tab; C.closeSheet(); if (C.$('#page').classList.contains('on')) C.closePage(); C.go(t.dataset.go); return; }
   if (t.dataset.fc) { S.fcTab = t.dataset.fc; C.$('#v-previsao').scrollTop = 0; C.render(); return; }
+  if (t.dataset.fview) { S.fishView = t.dataset.fview; if (S.fishView === 'dia') S.fishDay = null; C.fc.peixes(C.$('#fcBody'), C.cur()); return; }
+  if (t.dataset.fday) { S.fishDay = +t.dataset.fday; S.fishView = 'dia'; const v = C.$('#v-previsao'), y = v.scrollTop; C.fc.peixes(C.$('#fcBody'), C.cur()); v.scrollTop = t.closest('.fstrip') ? y : 0; return; }
+  if (t.dataset.fmon) { const m = S.fishMonth; let mm = m.m + +t.dataset.fmon, yy = m.y; if (mm < 0) { mm = 11; yy--; } if (mm > 11) { mm = 0; yy++; } S.fishMonth = { y: yy, m: mm }; C.fishView.mes(C.$('#fishBody'), C.cur()); return; }
   if (t.dataset.mday) { S.moonSel = +t.dataset.mday; const v = C.$('#v-previsao'); const y = v.scrollTop; C.fc.lua(C.$('#fcBody'), C.cur()); v.scrollTop = y; return; }
   if (t.dataset.cal) { const m = S.calMonth; let mm = m.m + +t.dataset.cal, yy = m.y; if (mm < 0) { mm = 11; yy--; } if (mm > 11) { mm = 0; yy++; } S.calMonth = { y: yy, m: mm }; C.renderCal(C.cur()); return; }
   if (t.dataset.setsp) { S.species = t.dataset.setsp === S.species ? null : t.dataset.setsp; C.toast(S.species ? 'Previsão ajustada para ' + S.species : 'Todas as espécies', 'fish'); C.render(); return; }

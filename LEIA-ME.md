@@ -13,8 +13,7 @@ Você vai precisar de três contas: **Google** (para o Firebase), **GitHub** e *
    - Local: **southamerica-east1 (São Paulo)**.
    - Escolha **Iniciar no modo de produção**.
 3. No menu: **Criação › Authentication › Vamos começar › Método de login**. Ative:
-   - **Google** (escolha seu e-mail de suporte e salve);
-   - **Anônimo** (para o botão "Entrar como convidado").
+   - **Google** (escolha seu e-mail de suporte e salve). O app só aceita entrada com conta Google.
 4. Ainda em **Authentication › Configurações › Domínios autorizados**, clique em **Adicionar domínio** e coloque `SEU-USUARIO.github.io`, trocando SEU-USUARIO pelo seu usuário do GitHub.
 5. Em **Firestore Database › Regras**: apague tudo, cole o conteúdo do arquivo **`firestore.rules`** deste pacote e clique em **Publicar**.
 6. Clique na engrenagem **› Configurações do projeto › Seus apps** e depois no ícone **`</>`** (Web). Apelido: `cardume`. **Não** marque "Firebase Hosting". Clique em Registrar.
@@ -46,14 +45,31 @@ Você vai precisar de três contas: **Google** (para o Firebase), **GitHub** e *
 
 O ícone do Cardume aparece na tela inicial e o app abre em tela cheia, como um app normal.
 
-## Passo 5 (opcional): ligar a IA
+## Passo 5: ligar a IA grátis para todo mundo (Gemini, sem código no app)
 
-O assistente de pesca e a identificação de peixes por foto usam a IA da Anthropic.
+O assistente de pesca e a identificação de peixes por foto usam a **Gemini, do Google**, no plano grátis. A chave fica num servidor pequeno e gratuito da Cloudflare; quem entra no app com Google usa a IA direto, sem digitar nada. Cada pessoa tem um limite de usos por dia (padrão: 10), para a cota grátis não acabar rápido.
 
-1. Acesse **console.anthropic.com**, crie uma conta, adicione créditos e vá em **API Keys › Create Key**.
-2. No app, abra **Ajustes (engrenagem) › Inteligência artificial** e cole a chave.
+**5.1 Chave da Gemini (grátis, sem cartão)**
+1. Acesse **aistudio.google.com** e entre com sua conta Google.
+2. Clique em **Get API key › Create API key** e copie a chave. Guarde só para o passo 5.2.
 
-> A chave fica guardada **só no seu aparelho** e vai direto para a Anthropic. **Nunca** coloque essa chave no GitHub nem no `config.js`. Cada uso é cobrado na sua conta da Anthropic.
+**5.2 Servidor da IA (Cloudflare, grátis, sem cartão)**
+1. Acesse **dash.cloudflare.com** e crie uma conta.
+2. Crie um **Worker** (modelo "Hello World"), com o nome `cardume-ia`, e clique em **Deploy**.
+3. Clique em **Edit code**, apague tudo, cole o conteúdo de **`servidor-ia/worker.js`** e clique em **Deploy**.
+4. No Worker › **Settings › Variables and Secrets › Add**:
+   - `GEMINI_KEY` · tipo **Secret** · valor: a chave da Gemini
+   - `FIREBASE_PROJECT` · tipo **Text** · valor: o `projectId` do Firebase (ex.: `cardume-439ed`)
+   - `ALLOWED_ORIGIN` · tipo **Text** · valor: `https://SEU-USUARIO.github.io`
+   - `DAILY_LIMIT` · tipo **Text** · valor: `10` (usos por pessoa por dia; mude quando quiser)
+5. **Limite por pessoa:** em **Storage & Databases › KV**, crie um namespace chamado `cardume-limites`. Volte no Worker › **Settings › Bindings › Add › KV namespace**, nome da variável `LIMITS`, escolha `cardume-limites`.
+6. Copie o endereço do Worker (algo como `https://cardume-ia.SEU-NOME.workers.dev`). Abrindo esse endereço no navegador deve aparecer `"gemini": true, "limites": true`.
+
+**5.3 Ligar no app**
+No GitHub, edite **`js/config.js`** e coloque o endereço em `aiProxy: "https://cardume-ia.SEU-NOME.workers.dev",`. Faça o commit.
+
+> A chave fica **só na Cloudflare**, nunca no GitHub. O servidor só atende quem entrou no app com conta Google e só aceita pedidos vindos do seu site. A identificação de um peixe conta como 1 uso.
+> Plano grátis da Gemini: a cota diária é dividida por todos os usuários e o Google pode mudá-la. Se acabar, o app avisa e a IA volta no dia seguinte. No plano grátis, o Google pode usar o que é enviado para melhorar os produtos dele.
 
 ---
 
