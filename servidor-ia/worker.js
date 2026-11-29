@@ -8,6 +8,7 @@
      FIREBASE_PROJECT  (Text)    → cardume-439ed
      ALLOWED_ORIGIN    (Text)    → https://agenciajupter.github.io
      DAILY_LIMIT       (Text, opcional) → usos de IA por pessoa por dia (padrão 10)
+     OWNER_UID         (Text, opcional) → seu UID do Firebase: você usa a IA sem limite
      GEMINI_MODEL      (Text, opcional) → modelo da Gemini (padrão gemini-3.5-flash-lite)
      ANTHROPIC_KEY     (Secret, opcional) → só se um dia quiser usar o Claude (pago)
    Limite por pessoa: crie um KV namespace e ligue ao Worker com o nome LIMITS. */
@@ -115,9 +116,10 @@ export default {
     if (JSON.stringify(body).length > 12e6) return json({ error: 'pedido grande demais' }, 413, cors);
 
     // a identificação de peixe faz 2 pedidos (olhar a foto + comparar); o 2º não conta de novo
+    const owner = (env.OWNER_UID || '').split(',').map((x) => x.trim()).filter(Boolean).includes(uid);
     const lu = lastUse.get(uid), cont = body.continuation === true && lu && Date.now() - lu.t < 180e3 && lu.free > 0;
     if (cont) lu.free--;
-    const use = cont ? { left: null, lim: null } : await countUse(env, uid);
+    const use = cont || owner ? { left: null, lim: null } : await countUse(env, uid);
     if (!cont && use.left !== -1) lastUse.set(uid, { t: Date.now(), free: 1 });
     if (lastUse.size > 5000) lastUse.clear();
     if (use.left === -1) return json({ error: `Você já usou seus ${use.lim} usos de IA de hoje. Amanhã libera de novo.`, limit: 'user' }, 429, { ...cors, 'x-ia-restante': '0', 'x-ia-limite': String(use.lim) });

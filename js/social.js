@@ -672,6 +672,8 @@ C.unlocked = (uid = S.uid) => {
   const done = new Set(C.ACH.filter((a) => a.v(st) >= a.goal || kept.has(a.id)).map((a) => a.id));
   const u = { icons: new Set(C.AV_FREE.icons), colors: new Set(C.AV_FREE.colors), frames: new Set(C.AV_FREE.frames), done, st };
   for (const a of C.ACH) if (done.has(a.id)) u[REW_KEY[a.r[0]]].add(a.r[1]);
+  // dono do app: tudo liberado
+  if (uid === S.uid && S.isOwner) { Object.keys(C.AV_ICONS).forEach((k) => u.icons.add(k)); Object.keys(C.AV_COLORS).forEach((k) => u.colors.add(k)); Object.keys(C.AV_FRAMES).forEach((k) => u.frames.add(k)); }
   return u;
 };
 C.rewardName = (r) => r[0] === 'icon' ? 'Ícone ' + C.AV_ICONS[r[1]].n : r[0] === 'color' ? 'Cor ' + C.AV_COLORS[r[1]].n : 'Moldura ' + C.AV_FRAMES[r[1]].n;
@@ -722,7 +724,7 @@ C.openAvatar = () => {
   };
   const draw = (b) => {
     const total = C.ACH.length, done = u.done.size;
-    $('#avBody', b).innerHTML = `<div class="avhero">${C.avArt(cur, 'xl')}<div><b>${esc(C.myName())}</b><span class="xs muted">${esc(C.AV_ICONS[cur.i].n)} · ${esc(C.AV_COLORS[cur.c].n)}${cur.f !== 'nenhuma' ? ' · moldura ' + esc(C.AV_FRAMES[cur.f].n) : ''}</span><span class="xs muted num">${done} de ${total} conquistas</span></div></div>
+    $('#avBody', b).innerHTML = `<div class="avhero">${C.avArt(cur, 'xl')}<div><b>${esc(C.myName())}</b><span class="xs muted">${esc(C.AV_ICONS[cur.i].n)} · ${esc(C.AV_COLORS[cur.c].n)}${cur.f !== 'nenhuma' ? ' · moldura ' + esc(C.AV_FRAMES[cur.f].n) : ''}</span><span class="xs muted num">${S.isOwner ? 'Dono do app · tudo liberado' : `${done} de ${total} conquistas`}</span></div></div>
     <div class="avsec">Ícone</div><div class="avgrid">${Object.entries(C.AV_ICONS).map(([k, o]) => tile('icon', k, C.avArt({ i: k, c: cur.c }, ''), o.n)).join('')}</div>
     <div class="avsec">Cor</div><div class="avgrid colors">${Object.entries(C.AV_COLORS).map(([k, o]) => tile('color', k, `<span class="swatch" style="background:${o.bg}"></span>`, o.n)).join('')}</div>
     <div class="avsec">Moldura</div><div class="avgrid">${Object.entries(C.AV_FRAMES).map(([k, o]) => tile('frame', k, C.avArt({ i: cur.i, c: cur.c, f: k }, ''), o.n)).join('')}</div>
